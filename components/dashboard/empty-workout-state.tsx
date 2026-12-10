@@ -3,7 +3,7 @@
 import { Button } from "@/components/ui/button"
 import { useTheme } from "@/components/theme-context"
 import { Dumbbell, Settings } from "lucide-react"
-import { getWorkoutDayColor } from "@/lib/utils"
+import { formatDayTitle, getWorkoutDayColor } from "@/lib/utils"
 
 interface EmptyWorkoutStateProps {
   dayId: string
@@ -14,29 +14,7 @@ interface EmptyWorkoutStateProps {
 export function EmptyWorkoutState({ dayId, dayName, onStart }: EmptyWorkoutStateProps) {
   const { colorMode } = useTheme()
   const dayColor = getWorkoutDayColor(dayId, colorMode)
-
-  // Get human-friendly day title
-  const getCategoryTitle = () => {
-    if (dayName && dayName.trim()) {
-      if (dayName.toLowerCase().includes("flex") || dayName.toLowerCase().includes("custom")) return "Flex Day"
-      return dayName
-    }
-    switch (dayId.toLowerCase()) {
-      case "push":
-        return "Push Day"
-      case "pull":
-        return "Pull Day"
-      case "leg":
-      case "legs":
-        return "Legs Day"
-      case "flex":
-      case "flexible":
-      case "custom":
-        return "Flex Day"
-      default:
-        return `${dayId.charAt(0).toUpperCase() + dayId.slice(1)} Workout`
-    }
-  }
+  const categoryTitle = formatDayTitle(dayId, dayName)
 
   return (
     <div className="flex flex-col items-center justify-center p-8 text-center min-h-[280px] rounded-2xl border border-zinc-800/80 bg-zinc-900/40 backdrop-blur-md select-none">
@@ -52,7 +30,7 @@ export function EmptyWorkoutState({ dayId, dayName, onStart }: EmptyWorkoutState
       </div>
 
       <h3 className="text-base font-bold text-zinc-100 mb-1 tracking-tight">
-        No exercises in {getCategoryTitle()}
+        No exercises in {categoryTitle}
       </h3>
 
       <p className="text-zinc-400 text-xs max-w-xs mb-4 leading-relaxed font-medium">
@@ -63,7 +41,7 @@ export function EmptyWorkoutState({ dayId, dayName, onStart }: EmptyWorkoutState
         <Button
           onClick={onStart}
           className="h-8 px-3.5 rounded-xl text-xs font-semibold bg-zinc-800/90 hover:bg-zinc-700 text-zinc-200 hover:text-white border border-zinc-700/70 shadow-sm transition-all flex items-center gap-1.5 active:scale-95 cursor-pointer"
-          aria-label={`Open Settings for ${getCategoryTitle()}`}
+          aria-label={`Open Settings for ${categoryTitle}`}
         >
           <Settings className="h-3.5 w-3.5 text-zinc-400" />
           <span>Open Settings</span>

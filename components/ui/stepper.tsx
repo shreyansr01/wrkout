@@ -1,55 +1,62 @@
 "use client"
-import { Plus, Minus } from "lucide-react"
+
+import { useEffect, useRef } from "react"
+import { Minus, Plus } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { useAudioFeedback } from "@/hooks/use-audio-feedback"
 import { cn } from "@/lib/utils"
-import { useEffect, useRef } from "react"
 
-interface NumberStepperProps {
+interface StepperProps {
   value: number
   onChange: (value: number) => void
   min: number
   max: number
   step?: number
+  precision?: number
+  zeroLabel?: string
+  decreaseLabel?: string
+  increaseLabel?: string
   className?: string
   dayColor?: string
   size?: "default" | "large"
 }
 
-export function NumberStepper({ value, onChange, min, max, step = 1, className, dayColor, size = "default" }: NumberStepperProps) {
+/** Shared numeric +/- stepper for weights, reps, and sets. */
+export function Stepper({
+  value,
+  onChange,
+  min,
+  max,
+  step = 1,
+  precision = 0,
+  zeroLabel,
+  decreaseLabel = "Decrease value",
+  increaseLabel = "Increase value",
+  className,
+  dayColor,
+  size = "default",
+}: StepperProps) {
   const { playSound, isPlaying } = useAudioFeedback({ debounceMs: 100 })
   const lastValueRef = useRef(value)
 
-  // Update lastValueRef when value prop changes externally
   useEffect(() => {
     lastValueRef.current = value
   }, [value])
 
-  const increment = () => {
-    if (value < max) {
-      const newValue = Math.min(max, value + step)
+  const updateValue = (delta: number) => {
+    const rawNext = value + delta
+    const rounded = precision > 0 ? Number(rawNext.toFixed(precision)) : rawNext
+    const nextValue = Math.min(max, Math.max(min, rounded))
 
-      // Only play sound and update if the value actually changes
-      if (newValue !== lastValueRef.current) {
-        playSound()
-        lastValueRef.current = newValue
-        onChange(newValue)
-      }
+    if (nextValue !== lastValueRef.current) {
+      playSound()
+      lastValueRef.current = nextValue
+      onChange(nextValue)
     }
   }
 
-  const decrement = () => {
-    if (value > min) {
-      const newValue = Math.max(min, value - step)
-
-      // Only play sound and update if the value actually changes
-      if (newValue !== lastValueRef.current) {
-        playSound()
-        lastValueRef.current = newValue
-        onChange(newValue)
-      }
-    }
-  }
+  const displayValue = zeroLabel && value === 0 ? zeroLabel : value
+  const isZeroLabelShown = Boolean(zeroLabel && value === 0)
 
   return (
     <div
@@ -63,14 +70,14 @@ export function NumberStepper({ value, onChange, min, max, step = 1, className, 
         type="button"
         variant="ghost"
         size="icon"
-        onClick={decrement}
+        onClick={() => updateValue(-step)}
         disabled={value <= min}
         className={cn(
           "rounded-md text-zinc-400 hover:text-white hover:bg-white/[0.08] active:bg-white/[0.14] active:scale-90 transition-all duration-150 flex-shrink-0 disabled:opacity-25 disabled:pointer-events-none cursor-pointer",
           size === "large" ? "h-8 w-8" : "h-7 w-7",
           isPlaying && "bg-accent/20 text-accent"
         )}
-        aria-label="Decrease value"
+        aria-label={decreaseLabel}
       >
         <Minus className={cn(size === "large" ? "h-4 w-4" : "h-3.5 w-3.5")} />
       </Button>
@@ -78,25 +85,31 @@ export function NumberStepper({ value, onChange, min, max, step = 1, className, 
       <span
         className={cn(
           "font-bold tracking-tight transition-all select-none text-center px-1 truncate",
-          size === "large" ? "text-xl sm:text-2xl" : "text-base sm:text-lg"
+          size === "large"
+            ? isZeroLabelShown
+              ? "text-lg sm:text-xl tracking-normal"
+              : "text-xl sm:text-2xl"
+            : isZeroLabelShown
+              ? "text-sm sm:text-base tracking-normal"
+              : "text-base sm:text-lg"
         )}
         style={{ color: dayColor }}
       >
-        {value}
+        {displayValue}
       </span>
 
       <Button
         type="button"
         variant="ghost"
         size="icon"
-        onClick={increment}
+        onClick={() => updateValue(step)}
         disabled={value >= max}
         className={cn(
           "rounded-md text-zinc-400 hover:text-white hover:bg-white/[0.08] active:bg-white/[0.14] active:scale-90 transition-all duration-150 flex-shrink-0 disabled:opacity-25 disabled:pointer-events-none cursor-pointer",
           size === "large" ? "h-8 w-8" : "h-7 w-7",
           isPlaying && "bg-accent/20 text-accent"
         )}
-        aria-label="Increase value"
+        aria-label={increaseLabel}
       >
         <Plus className={cn(size === "large" ? "h-4 w-4" : "h-3.5 w-3.5")} />
       </Button>

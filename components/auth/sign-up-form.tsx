@@ -9,7 +9,7 @@ import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Loader2, Lock, CheckCircle2, User, Mail } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { saveUserWorkouts, createDefaultRoutinesForWorkout } from '@/lib/supabase-data';
+import { createWorkoutWithDefaults } from '@/lib/supabase-data';
 import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
 import { createPseudoEmail, normalizeUsername, validatePassword, validateUsername } from '@/lib/auth/auth-utils';
 
@@ -80,19 +80,8 @@ export function SignUpForm() {
       
       if (signInData && signInData.user) {
         const supabase = createClientComponentClient();
-        const defaultWorkoutId = crypto.randomUUID();
-        // Create a default 'Routine 1' routine for new users (one-time, only on sign-up)
-        await saveUserWorkouts(supabase, [{
-          id: defaultWorkoutId,
-          user_id: signInData.user.id,
-          name: 'Routine 1',
-          days: [],
-          created_at: new Date().toISOString(),
-          updated_at: new Date().toISOString(),
-        }], signInData.user.id);
-
-        // Pre-populate standard Push, Pull, Legs routines (days) with exercises
-        await createDefaultRoutinesForWorkout(supabase, signInData.user.id, defaultWorkoutId);
+        // Create a default 'Routine 1' routine with standard Push, Pull, Legs, Flex days (one-time, only on sign-up)
+        await createWorkoutWithDefaults(supabase, signInData.user.id, 'Routine 1');
       }
       
       router.push('/');

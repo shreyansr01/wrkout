@@ -1,11 +1,9 @@
 
-import { useState, useRef, useMemo, useEffect } from "react"
-import { useToast } from "@/hooks/use-toast"
-import type { Message } from "postcss" // Unused, can remove
+import { useMemo } from "react"
 import { getLocalDateYYYYMMDD } from "@/lib/utils"
 
 // Types needed for logic
-import type { WorkoutLog, WorkoutDay, Exercise } from "@/lib/types"
+import type { WorkoutLog, WorkoutDay } from "@/lib/types"
 
 interface UseWorkoutLogicProps {
     workoutId: string
@@ -17,13 +15,7 @@ interface UseWorkoutLogicProps {
 }
 
 export function useWorkoutLogic({ workoutId, dayId, logs, workoutDays }: UseWorkoutLogicProps) {
-    const { toast } = useToast()
     const today = getLocalDateYYYYMMDD()
-
-    // Refs for tracking completion state without re-renders
-    const hasCelebratedRef = useRef(false)
-    const previousProgressRef = useRef<number | null>(null)
-    const isInitialMountRef = useRef(true)
 
     // Memoize completed logs for the current session
     const completedLogs = useMemo(() => {

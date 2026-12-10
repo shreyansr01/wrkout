@@ -1,45 +1,75 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { motion, AnimatePresence } from "framer-motion";
+import { createClientComponentClient } from "@supabase/auth-helpers-nextjs";
+import { useAuth } from "@/lib/auth/auth-context";
 import { cn } from "@/lib/utils";
 
 export interface AccountSettingsCardProps {
-  displayUsername: string;
-  userEmail?: string;
-  isAccountExpanded: boolean;
-  setIsAccountExpanded: React.Dispatch<React.SetStateAction<boolean>>;
-  recoveryEmailState: string;
-  setRecoveryEmailState: (email: string) => void;
-  handleUpdateRecoveryEmail: (e: React.FormEvent) => void;
-  emailMessage: string;
-  emailError: string;
-  updatingEmail: boolean;
-  currentRecoveryEmail?: string;
   onViewGuide: () => void;
   onSignOutClick: () => void;
   onHaptic: (type: "light" | "medium" | "heavy" | "warning") => void;
 }
 
 export function AccountSettingsCard({
-  displayUsername,
-  userEmail,
-  isAccountExpanded,
-  setIsAccountExpanded,
-  recoveryEmailState,
-  setRecoveryEmailState,
-  handleUpdateRecoveryEmail,
-  emailMessage,
-  emailError,
-  updatingEmail,
-  currentRecoveryEmail,
   onViewGuide,
   onSignOutClick,
   onHaptic,
 }: AccountSettingsCardProps) {
+  const { user, username } = useAuth();
+  const [supabase] = useState(() => createClientComponentClient());
+  const [isAccountExpanded, setIsAccountExpanded] = useState(false);
+  const [recoveryEmailState, setRecoveryEmailState] = useState(user?.user_metadata?.recovery_email || "");
+  const [updatingEmail, setUpdatingEmail] = useState(false);
+  const [emailMessage, setEmailMessage] = useState("");
+  const [emailError, setEmailError] = useState("");
+
+  const currentRecoveryEmail = user?.user_metadata?.recovery_email;
+  const displayUsername = username || (user?.email ? user.email.replace(/@wrkout\.app$/, "") : "");
+
+  useEffect(() => {
+    if (currentRecoveryEmail) {
+      setRecoveryEmailState(currentRecoveryEmail);
+    }
+  }, [currentRecoveryEmail]);
+
+  const handleUpdateRecoveryEmail = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setEmailMessage("");
+    setEmailError("");
+    setUpdatingEmail(true);
+
+    try {
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!recoveryEmailState) {
+        setEmailError("Recovery email is required.");
+        return;
+      }
+      if (!emailRegex.test(recoveryEmailState)) {
+        setEmailError("Please enter a valid email address.");
+        return;
+      }
+
+      const { error } = await supabase.auth.updateUser({
+        data: { recovery_email: recoveryEmailState.trim().toLowerCase() },
+      });
+
+      if (error) {
+        setEmailError(error.message);
+      } else {
+        setEmailMessage("Recovery email updated successfully.");
+      }
+    } catch {
+      setEmailError("Failed to update recovery email.");
+    } finally {
+      setUpdatingEmail(false);
+    }
+  };
+
   return (
     <div className="bg-zinc-900/90 border border-zinc-800 rounded-2xl overflow-hidden shadow-sm transition-all duration-200">
       <div
@@ -50,7 +80,7 @@ export function AccountSettingsCard({
         }}
       >
         <span className="font-bold text-zinc-100 text-sm tracking-tight truncate">
-          {displayUsername ? `@${displayUsername}` : userEmail || "Account Options"}
+          {displayUsername ? `@${displayUsername}` : user?.email || "Account Options"}
         </span>
         <ChevronDown
           className={cn(
@@ -70,7 +100,6 @@ export function AccountSettingsCard({
             className="border-t border-zinc-800/80"
           >
             <div className="p-3.5 space-y-4">
-              {/* Recovery Email Form */}
               <div className="space-y-2">
                 <h3 className="font-semibold text-foreground text-sm">Recovery Email</h3>
 
@@ -109,7 +138,6 @@ export function AccountSettingsCard({
 
               <div className="-mx-3.5 h-px bg-zinc-800/80" />
 
-              {/* Account Actions */}
               <div className="space-y-2">
                 <h3 className="font-semibold text-foreground text-sm">Quick Actions</h3>
                 <div className="grid grid-cols-2 gap-2.5 w-full pt-0.5">

@@ -2,8 +2,7 @@
 
 import { useState, useEffect, useMemo } from "react"
 import { Button } from "@/components/ui/button"
-import { WeightStepper } from "@/components/ui/weight-stepper"
-import { NumberStepper } from "@/components/ui/number-stepper"
+import { Stepper } from "@/components/ui/stepper"
 import type { Exercise, WorkoutLog } from "@/lib/types"
 import { useExerciseStore } from "@/lib/exercise-store"
 import { v4 as uuidv4 } from 'uuid'
@@ -29,10 +28,9 @@ export function InlineWorkoutLogger({
     onCancel,
     dayColor,
 }: InlineWorkoutLoggerProps) {
-    const { getLastUsedValues, setLastUsedValues, getLastLog, setLastLog } = useExerciseStore()
+    const { getLastUsedValues, setLastUsedValues } = useExerciseStore()
     const storeKey = exercise.id
     const lastValues = getLastUsedValues(storeKey)
-    const lastLog = getLastLog(storeKey)
     const { trigger: haptic } = useHaptics()
 
     const isBodyweightExercise = useMemo(() => {
@@ -86,7 +84,6 @@ export function InlineWorkoutLogger({
             updated_at: new Date().toISOString(),
         }
 
-        setLastLog(storeKey, log)
         onSave(log)
         // Parent handles closing
     }
@@ -110,11 +107,16 @@ export function InlineWorkoutLogger({
                     {/* Weight (Primary) */}
                     <div className="space-y-1">
                         <span className="text-[11px] font-medium text-zinc-400 block text-center w-full">Weight (kg)</span>
-                        <WeightStepper
+                        <Stepper
                             value={weight}
                             onChange={setWeight}
                             min={0}
                             max={300}
+                            step={2.5}
+                            precision={1}
+                            zeroLabel="B.W."
+                            decreaseLabel="Decrease weight"
+                            increaseLabel="Increase weight"
                             className="w-full"
                             dayColor={dayColor}
                             size="default"
@@ -124,11 +126,13 @@ export function InlineWorkoutLogger({
                     {/* Reps (Primary) */}
                     <div className="space-y-1">
                         <span className="text-[11px] font-medium text-zinc-400 block text-center w-full">Reps</span>
-                        <NumberStepper
+                        <Stepper
                             value={reps}
                             onChange={setReps}
                             min={0}
                             max={100}
+                            decreaseLabel="Decrease reps"
+                            increaseLabel="Increase reps"
                             className="w-full"
                             dayColor={dayColor}
                             size="default"
@@ -141,11 +145,13 @@ export function InlineWorkoutLogger({
                     {/* Sets (Secondary) */}
                     <div className="space-y-1">
                         <span className="text-[11px] font-medium text-zinc-400 block text-center w-full">Sets</span>
-                        <NumberStepper
+                        <Stepper
                             value={sets}
                             onChange={setSets}
                             min={1}
                             max={20}
+                            decreaseLabel="Decrease sets"
+                            increaseLabel="Increase sets"
                             className="w-full"
                             dayColor={dayColor}
                             size="default"

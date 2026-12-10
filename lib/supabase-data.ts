@@ -1,202 +1,87 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { v4 as uuidv4 } from 'uuid'
 import type { Database } from './database.types'
 import type { Workout, WorkoutDay, WorkoutExercise, WorkoutLog } from './types'
 
 type SupabaseClientLike = SupabaseClient<Database>
 
-interface IdRow {
-  id: string
-}
+const DEFAULT_ROUTINE_EXERCISES = [
+  // Push
+  { name: "Incline Dumbbell Press", dayId: "push" },
+  { name: "Bench Press", dayId: "push" },
+  { name: "Shoulder Press", dayId: "push" },
+  { name: "Lateral Raise", dayId: "push" },
+  { name: "Triceps Pushdown", dayId: "push" },
+  // Pull
+  { name: "Lat Pulldown", dayId: "pull" },
+  { name: "Barbell Row", dayId: "pull" },
+  { name: "Face Pull", dayId: "pull" },
+  { name: "Bicep Curl", dayId: "pull" },
+  { name: "Hammer Curl", dayId: "pull" },
+  // Legs
+  { name: "Squat", dayId: "leg" },
+  { name: "Romanian Deadlift", dayId: "leg" },
+  { name: "Leg Press", dayId: "leg" },
+  { name: "Leg Curl", dayId: "leg" },
+  { name: "Calf Raise", dayId: "leg" },
+  // Flex
+  { name: "Core Plank", dayId: "flex" },
+  { name: "Jumping Jacks", dayId: "flex" },
+  { name: "Kettlebell Swings", dayId: "flex" },
+  { name: "Russian Twists", dayId: "flex" },
+  { name: "Burpees", dayId: "flex" },
+] as const
 
-const mapIds = (rows: IdRow[] | null | undefined): string[] => (rows || []).map((row) => row.id)
+export const DEFAULT_EXERCISE_SUGGESTIONS: string[] = [
+  ...DEFAULT_ROUTINE_EXERCISES.map((ex) => ex.name),
+  "Chest Fly",
+  "Overhead Extension",
+]
 
-export interface ExerciseVolumeTrendRow {
-  exercise_name: string
-  workout_day_id: string | null
-  today_volume: number
-  previous_volume: number | null
-  trend: 'up' | 'same' | 'down' | 'new'
-}
-
-// Load all workouts for a user
 export async function loadUserWorkouts(supabase: SupabaseClientLike, userId: string): Promise<Workout[]> {
   const { data, error } = await supabase
     .from('workouts')
     .select('*')
-    .eq('user_id', userId);
-  if (error) return [];
-  return data || [];
+    .eq('user_id', userId)
+  if (error) return []
+  return data || []
 }
 
-// Save all workouts for a user (non-destructive)
-//
-// Cascading delete logic:
-// - Deleting a workout in the DB will automatically delete all associated workout_days (ON DELETE CASCADE in schema).
-// - This function now prevents accidental mass deletion: if the new list is empty, it throws unless allowDeleteAll is true.
-// - Only call with allowDeleteAll=true after explicit user confirmation (e.g., via a confirmation dialog in the UI).
-export async function saveUserWorkouts(
-  supabase: SupabaseClientLike,
-  workouts: Workout[],
-  userId: string,
-  allowDeleteAll: boolean = false,
-): Promise<void> {
-  // Defensive: Prevent accidental mass deletion unless explicitly allowed
-  if (workouts.length === 0 && !allowDeleteAll) {
-    throw new Error('Attempted to delete all workouts. This action requires explicit confirmation.');
-  }
-  // 1. Load current workouts from DB
-  const { data: currentWorkouts, error: loadError } = await supabase
-    .from('workouts')
-    .select('id')
-    .eq('user_id', userId);
-  if (loadError) {
-    console.error('Failed to load current workouts:', loadError);
-    throw loadError;
-  }
-  const currentIds = mapIds((currentWorkouts || []) as IdRow[]);
-  const newIds = workouts.map((workout) => workout.id);
-  // 2. Find workouts to delete (present in DB, not in newWorkouts)
-  const toDelete = currentIds.filter((id) => !newIds.includes(id));
-  // 3. Delete only those workouts
-  if (toDelete.length > 0) {
-    const { error: deleteError } = await supabase.from('workouts').delete().in('id', toDelete);
-    if (deleteError) {
-      console.error('Failed to delete workouts:', deleteError);
-      throw deleteError;
-    }
-  }
-  // 4. Upsert new/updated workouts
-  if (workouts.length > 0) {
-    const workoutsToInsert = workouts.map((workout) => ({
-      id: workout.id,
-      name: workout.name,
-      user_id: userId,
-      created_at: workout.created_at,
-      updated_at: workout.updated_at,
-    }));
-    const { error: insertError } = await supabase.from('workouts').upsert(workoutsToInsert, { onConflict: 'id' });
-    if (insertError) {
-      const errorMsg = (typeof insertError === 'string' && insertError) ||
-        (insertError.message ? insertError.message : JSON.stringify(insertError) || 'Unknown error');
-      console.error('Failed to insert workouts:', errorMsg, insertError);
-      throw new Error('Failed to insert workouts: ' + errorMsg);
-    }
-  }
-}
-
-// Load all workout days for a user (by joining workouts)
 export async function loadUserWorkoutDays(supabase: SupabaseClientLike, userId: string): Promise<WorkoutDay[]> {
-  // First, get all workout IDs for this user
   const { data: workouts, error: workoutsError } = await supabase
     .from('workouts')
     .select('id')
-    .eq('user_id', userId);
+    .eq('user_id', userId)
 
-  if (workoutsError || !workouts) return [];
+  if (workoutsError || !workouts?.length) return []
 
-  const workoutIds = mapIds((workouts || []) as IdRow[]);
-
-  if (!Array.isArray(workoutIds) || workoutIds.length === 0) return [];
-
-  // Now, get all workout_days for those workout IDs
+  const workoutIds = workouts.map((row) => row.id)
   const { data, error } = await supabase
     .from('workout_days')
     .select('*')
-    .in('workout_id', workoutIds);
+    .in('workout_id', workoutIds)
 
-  if (error) return [];
-  return data || [];
+  if (error) return []
+  return data || []
 }
 
-// Save all workout days for a user (non-destructive)
-//
-// Cascading delete logic:
-// - Deleting a workout_day in the DB will delete all its exercises (since exercises are embedded JSON, not a separate table).
-// - This function now prevents accidental mass deletion: if the new list is empty, it throws unless allowDeleteAll is true.
-// - Only call with allowDeleteAll=true after explicit user confirmation (e.g., via a confirmation dialog in the UI).
-export async function saveUserWorkoutDays(
+export async function deleteWorkout(
   supabase: SupabaseClientLike,
-  workoutDays: WorkoutDay[],
+  workoutId: string,
   userId: string,
-  allowDeleteAll: boolean = false,
 ): Promise<void> {
-  // Defensive: Prevent accidental mass deletion unless explicitly allowed
-  if (workoutDays.length === 0 && !allowDeleteAll) {
-    throw new Error('Attempted to delete all workout days. This action requires explicit confirmation.');
-  }
-
-  // 1. Get all workout_ids for this user to scope the deletion check
-  const { data: workouts, error: workoutFetchError } = await supabase
+  const { error } = await supabase
     .from('workouts')
-    .select('id')
-    .eq('user_id', userId);
+    .delete()
+    .eq('id', workoutId)
+    .eq('user_id', userId)
 
-  if (workoutFetchError) {
-    console.error('Failed to fetch workouts for workoutDays upsert:', workoutFetchError);
-    throw workoutFetchError;
-  }
-
-  const userWorkoutIds = mapIds((workouts || []) as IdRow[]);
-
-  if (userWorkoutIds.length === 0) {
-    if (workoutDays.length > 0) {
-      throw new Error('Cannot save workout days because no workouts exist for this user.');
-    }
-    return;
-  }
-
-  // 2. Load current workout days from DB (IDs only)
-  // We need to know what exists to know what to delete
-  const { data: currentDays, error: loadError } = await supabase
-    .from('workout_days')
-    .select('id')
-    .in('workout_id', userWorkoutIds);
-
-  if (loadError) {
-    console.error('Failed to load current workout days:', loadError);
-    throw loadError;
-  }
-
-  const currentIds = mapIds((currentDays || []) as IdRow[]);
-  const newIds = workoutDays.map((day) => day.id);
-
-  // 3. Find days to delete (present in DB, not in newDays)
-  const toDelete = currentIds.filter((id) => !newIds.includes(id));
-
-  // 4. Delete only those days
-  if (toDelete.length > 0) {
-    const { error: deleteError } = await supabase.from('workout_days').delete().in('id', toDelete);
-    if (deleteError) {
-      console.error('Failed to delete workout days:', deleteError);
-      throw deleteError;
-    }
-  }
-
-  // 5. Upsert new/updated workout days
-  if (workoutDays.length > 0) {
-    // Use upsert to avoid duplicate key errors
-    const { error: insertError } = await supabase.from('workout_days').upsert(
-      workoutDays.map((day) => ({
-        id: day.id,
-        workout_id: day.workout_id,
-        day_id: day.day_id,
-        name: day.name,
-        exercises: day.exercises || [],
-        created_at: day.created_at,
-        updated_at: day.updated_at,
-      })),
-      { onConflict: 'id' }
-    );
-    if (insertError) {
-      const errorMsg = (typeof insertError === 'string' && insertError) ||
-        (insertError.message ? insertError.message : JSON.stringify(insertError) || 'Unknown error');
-      console.error('Failed to insert workout_days:', errorMsg, insertError);
-      throw new Error('Failed to insert workout_days: ' + errorMsg);
-    }
+  if (error) {
+    console.error('Failed to delete workout:', error)
+    throw error
   }
 }
 
-// Load workout logs for a user with pagination
 export async function loadWorkoutLogs(
   supabase: SupabaseClientLike,
   userId: string,
@@ -208,33 +93,48 @@ export async function loadWorkoutLogs(
     .select('*')
     .eq('user_id', userId)
     .order('performed_at', { ascending: false })
-    .range(offset, offset + limit - 1);
-  
+    .range(offset, offset + limit - 1)
+
   if (error) {
-    console.error('Error loading workout logs:', error);
-    return [];
+    console.error('Error loading workout logs:', error)
+    return []
   }
-  return data || [];
+  return data || []
 }
 
-// Save a workout log for a user
 export async function saveWorkoutLog(supabase: SupabaseClientLike, log: WorkoutLog, userId: string): Promise<void> {
-  // Upsert by user_id, exercise_id, performed_at (date), and workout_day_id to avoid duplicates for the same day/exercise/routine
   const { error } = await supabase.from('workout_logs').upsert([
     {
       ...log,
       user_id: userId,
       workout_day_id: log.workout_day_id ?? null,
       created_at: log.created_at,
-      updated_at: log.updated_at
-    }
+      updated_at: log.updated_at,
+    },
   ], {
-    onConflict: 'user_id,exercise_id,performed_at,workout_day_id'
-  });
+    onConflict: 'user_id,exercise_id,performed_at,workout_day_id',
+  })
 
   if (error) {
-    console.error('Error saving workout log:', error);
-    throw error;
+    console.error('Error saving workout log:', error)
+    throw error
+  }
+}
+
+export async function deleteWorkoutLogById(
+  supabase: SupabaseClientLike,
+  logId: string,
+  userId: string,
+): Promise<void> {
+  const { error } = await supabase
+    .from('workout_logs')
+    .delete()
+    .eq('id', logId)
+    .eq('user_id', userId)
+
+  if (error) {
+    console.error('Error deleting workout log:', error)
+    throw error
   }
 }
 
@@ -242,37 +142,22 @@ export async function updateWorkoutDayExercises(
   supabase: SupabaseClientLike,
   workoutDayId: string,
   newExercises: WorkoutExercise[],
-) {
-  return await supabase
+): Promise<void> {
+  const { error } = await supabase
     .from('workout_days')
-    .update({ exercises: newExercises })
-    .eq('id', workoutDayId);
-} 
-
-// Load today's volume trend state per exercise from the backend RPC.
-export async function loadExerciseVolumeTrendsForDate(
-  supabase: SupabaseClientLike,
-  userId: string,
-  date?: string,
-): Promise<ExerciseVolumeTrendRow[]> {
-  const { data, error } = await supabase.rpc('get_exercise_volume_trends', {
-    p_user_id: userId,
-    p_date: date,
-  })
+    .update({ exercises: newExercises, updated_at: new Date().toISOString() })
+    .eq('id', workoutDayId)
 
   if (error) {
-    console.error('Error loading exercise volume trends:', error)
-    return []
+    console.error('Error updating workout day exercises:', error)
+    throw error
   }
-
-  return (data || []) as ExerciseVolumeTrendRow[]
 }
 
-// Load all unique exercises for a user
 export async function loadUserExercises(
   supabase: SupabaseClientLike,
-  userId: string
-): Promise<{ id: string, name: string }[]> {
+  userId: string,
+): Promise<{ id: string; name: string }[]> {
   const { data, error } = await supabase
     .from('exercises')
     .select('id, name')
@@ -287,23 +172,20 @@ export async function loadUserExercises(
   return data || []
 }
 
-// Create a new global exercise entity
 export async function createExercise(
   supabase: SupabaseClientLike,
   userId: string,
-  name: string
+  name: string,
 ): Promise<string | null> {
-  const normalized_name = name.trim().toLowerCase()
-  
-  // Upsert to handle accidental duplicates gracefully
+  const trimmedName = name.trim()
   const { data, error } = await supabase
     .from('exercises')
     .upsert({
       user_id: userId,
-      name: name.trim(),
-      normalized_name
+      name: trimmedName,
+      normalized_name: trimmedName.toLowerCase(),
     }, {
-      onConflict: 'user_id,normalized_name'
+      onConflict: 'user_id,normalized_name',
     })
     .select('id')
     .single()
@@ -316,46 +198,18 @@ export async function createExercise(
   return data?.id || null
 }
 
-// Create default days (Push, Pull, Legs) with default exercises for a workout
 export async function createDefaultRoutinesForWorkout(
   supabase: SupabaseClientLike,
   userId: string,
-  workoutId: string
+  workoutId: string,
 ): Promise<WorkoutDay[]> {
-  const defaultExercises = [
-    // Push
-    { name: "Incline Dumbbell Press", type: "push" },
-    { name: "Bench Press", type: "push" },
-    { name: "Shoulder Press", type: "push" },
-    { name: "Lateral Raise", type: "push" },
-    { name: "Triceps Pushdown", type: "push" },
-    // Pull
-    { name: "Lat Pulldown", type: "pull" },
-    { name: "Barbell Row", type: "pull" },
-    { name: "Face Pull", type: "pull" },
-    { name: "Bicep Curl", type: "pull" },
-    { name: "Hammer Curl", type: "pull" },
-    // Legs
-    { name: "Squat", type: "leg" },
-    { name: "Romanian Deadlift", type: "leg" },
-    { name: "Leg Press", type: "leg" },
-    { name: "Leg Curl", type: "leg" },
-    { name: "Calf Raise", type: "leg" },
-    // Custom
-    { name: "Core Plank", type: "flex" },
-    { name: "Jumping Jacks", type: "flex" },
-    { name: "Kettlebell Swings", type: "flex" },
-    { name: "Russian Twists", type: "flex" },
-    { name: "Burpees", type: "flex" },
-  ]
-
-  // 1. Upsert exercises to database
-  const exercisesToInsert = defaultExercises.map(ex => ({
+  const now = new Date().toISOString()
+  const exercisesToInsert = DEFAULT_ROUTINE_EXERCISES.map((ex) => ({
     user_id: userId,
     name: ex.name,
     normalized_name: ex.name.trim().toLowerCase(),
-    created_at: new Date().toISOString(),
-    updated_at: new Date().toISOString()
+    created_at: now,
+    updated_at: now,
   }))
 
   const { data: insertedExercises, error: exError } = await supabase
@@ -367,81 +221,32 @@ export async function createDefaultRoutinesForWorkout(
     console.error('Error upserting default exercises:', exError)
   }
 
-  // Helper to find ID of an exercise by name
-  const findExId = (name: string): string | undefined => {
-    return insertedExercises?.find(
-      (e) => e.name.toLowerCase() === name.toLowerCase()
-    )?.id
-  }
+  const findExId = (name: string): string | undefined =>
+    insertedExercises?.find((e) => e.name.toLowerCase() === name.toLowerCase())?.id
 
-  // 2. Create the 4 default days (Push, Pull, Legs, Flex)
-  const uuidv4 = (await import('uuid')).v4
-  const now = new Date().toISOString()
-
-  const defaultDays: WorkoutDay[] = [
-    {
-      id: uuidv4(),
-      workout_id: workoutId,
-      day_id: "push",
-      name: "Push Day",
-      exercises: [
-        { id: uuidv4(), exercise_id: findExId("Incline Dumbbell Press"), name: "Incline Dumbbell Press" },
-        { id: uuidv4(), exercise_id: findExId("Bench Press"), name: "Bench Press" },
-        { id: uuidv4(), exercise_id: findExId("Shoulder Press"), name: "Shoulder Press" },
-        { id: uuidv4(), exercise_id: findExId("Lateral Raise"), name: "Lateral Raise" },
-        { id: uuidv4(), exercise_id: findExId("Triceps Pushdown"), name: "Triceps Pushdown" },
-      ],
-      created_at: now,
-      updated_at: now
-    },
-    {
-      id: uuidv4(),
-      workout_id: workoutId,
-      day_id: "pull",
-      name: "Pull Day",
-      exercises: [
-        { id: uuidv4(), exercise_id: findExId("Lat Pulldown"), name: "Lat Pulldown" },
-        { id: uuidv4(), exercise_id: findExId("Barbell Row"), name: "Barbell Row" },
-        { id: uuidv4(), exercise_id: findExId("Face Pull"), name: "Face Pull" },
-        { id: uuidv4(), exercise_id: findExId("Bicep Curl"), name: "Bicep Curl" },
-        { id: uuidv4(), exercise_id: findExId("Hammer Curl"), name: "Hammer Curl" },
-      ],
-      created_at: now,
-      updated_at: now
-    },
-    {
-      id: uuidv4(),
-      workout_id: workoutId,
-      day_id: "leg",
-      name: "Legs Day",
-      exercises: [
-        { id: uuidv4(), exercise_id: findExId("Squat"), name: "Squat" },
-        { id: uuidv4(), exercise_id: findExId("Romanian Deadlift"), name: "Romanian Deadlift" },
-        { id: uuidv4(), exercise_id: findExId("Leg Press"), name: "Leg Press" },
-        { id: uuidv4(), exercise_id: findExId("Leg Curl"), name: "Leg Curl" },
-        { id: uuidv4(), exercise_id: findExId("Calf Raise"), name: "Calf Raise" },
-      ],
-      created_at: now,
-      updated_at: now
-    },
-    {
-      id: uuidv4(),
-      workout_id: workoutId,
-      day_id: "flex",
-      name: "Flex Day",
-      exercises: [
-        { id: uuidv4(), exercise_id: findExId("Core Plank"), name: "Core Plank" },
-        { id: uuidv4(), exercise_id: findExId("Jumping Jacks"), name: "Jumping Jacks" },
-        { id: uuidv4(), exercise_id: findExId("Kettlebell Swings"), name: "Kettlebell Swings" },
-        { id: uuidv4(), exercise_id: findExId("Russian Twists"), name: "Russian Twists" },
-        { id: uuidv4(), exercise_id: findExId("Burpees"), name: "Burpees" },
-      ],
-      created_at: now,
-      updated_at: now
-    }
+  const dayMeta: Array<{ dayId: string; name: string }> = [
+    { dayId: 'push', name: 'Push Day' },
+    { dayId: 'pull', name: 'Pull Day' },
+    { dayId: 'leg', name: 'Legs Day' },
+    { dayId: 'flex', name: 'Flex Day' },
   ]
 
-  // 3. Save these days to Supabase
+  const defaultDays: WorkoutDay[] = dayMeta.map(({ dayId, name }) => ({
+    id: uuidv4(),
+    workout_id: workoutId,
+    day_id: dayId,
+    name,
+    exercises: DEFAULT_ROUTINE_EXERCISES
+      .filter((ex) => ex.dayId === dayId)
+      .map((ex) => ({
+        id: uuidv4(),
+        exercise_id: findExId(ex.name),
+        name: ex.name,
+      })),
+    created_at: now,
+    updated_at: now,
+  }))
+
   const { error: daysError } = await supabase
     .from('workout_days')
     .insert(
@@ -450,15 +255,53 @@ export async function createDefaultRoutinesForWorkout(
         workout_id: day.workout_id,
         day_id: day.day_id,
         name: day.name,
-        exercises: day.exercises || [],
+        exercises: day.exercises,
         created_at: day.created_at,
-        updated_at: day.updated_at
-      }))
+        updated_at: day.updated_at,
+      })),
     )
 
   if (daysError) {
     console.error('Error inserting default workout days:', daysError)
+    throw daysError
   }
 
   return defaultDays
-}
+}
+
+export async function createWorkoutWithDefaults(
+  supabase: SupabaseClientLike,
+  userId: string,
+  name: string,
+): Promise<{ workout: Workout; days: WorkoutDay[] }> {
+  const now = new Date().toISOString()
+  const workoutId = uuidv4()
+  const trimmedName = name.trim()
+
+  const { error: workoutError } = await supabase.from('workouts').insert({
+    id: workoutId,
+    user_id: userId,
+    name: trimmedName,
+    created_at: now,
+    updated_at: now,
+  })
+
+  if (workoutError) {
+    console.error('Failed to create workout:', workoutError)
+    throw workoutError
+  }
+
+  const days = await createDefaultRoutinesForWorkout(supabase, userId, workoutId)
+
+  return {
+    workout: {
+      id: workoutId,
+      user_id: userId,
+      name: trimmedName,
+      days,
+      created_at: now,
+      updated_at: now,
+    },
+    days,
+  }
+}
