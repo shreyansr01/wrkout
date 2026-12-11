@@ -3,7 +3,6 @@
 > Minimal, distraction-free workout logger for Push, Pull, Legs (PPL) & Flex splits. Log sets in seconds, track volume, and monitor progressive overload.
 
 [![Live Demo](https://img.shields.io/badge/Live_Demo-wrkout--tracker.vercel.app-blue?style=flat-square)](https://wrkout-tracker.vercel.app/)
-[![Database](https://img.shields.io/badge/Database-Supabase-3ECF8E?style=flat-square)](https://supabase.com)
 
 <p align="center">
   <img src="public/readme_home_page.png" alt="wrkout Dashboard" width="750" />
