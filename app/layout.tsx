@@ -14,7 +14,7 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   title: "wrkout",
-  description: "A minimal workout tracker for PPL split. Built with Next.js and Supabase.",
+  description: "Minimal workout and progressive overload tracker.",
   generator: 'Next.js',
   applicationName: 'wrkout',
   keywords: ['workout', 'fitness', 'progressive overload', 'PPL', 'strength training'],

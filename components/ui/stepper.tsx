@@ -2,8 +2,7 @@
 
 import { useEffect, useRef } from "react"
 import { Minus, Plus } from "lucide-react"
-import { Button } from "@/components/ui/button"
-import { useAudioFeedback } from "@/hooks/use-audio-feedback"
+import { useHaptics } from "@/hooks/use-haptics"
 import { cn } from "@/lib/utils"
 
 interface StepperProps {
@@ -36,7 +35,7 @@ export function Stepper({
   dayColor,
   size = "default",
 }: StepperProps) {
-  const { playSound, isPlaying } = useAudioFeedback({ debounceMs: 100 })
+  const { trigger: haptic } = useHaptics()
   const lastValueRef = useRef(value)
 
   useEffect(() => {
@@ -49,7 +48,7 @@ export function Stepper({
     const nextValue = Math.min(max, Math.max(min, rounded))
 
     if (nextValue !== lastValueRef.current) {
-      playSound()
+      haptic("light")
       lastValueRef.current = nextValue
       onChange(nextValue)
     }
@@ -61,30 +60,27 @@ export function Stepper({
   return (
     <div
       className={cn(
-        "w-full flex items-center justify-between px-1.5 bg-black/40 rounded-xl border border-white/[0.08] transition-all",
+        "w-full flex items-center justify-between px-1.5 bg-zinc-950/70 hover:border-zinc-700/80 rounded-xl border border-zinc-800/85 transition-colors duration-150",
         size === "large" ? "h-11" : "h-10",
         className
       )}
     >
-      <Button
+      <button
         type="button"
-        variant="ghost"
-        size="icon"
         onClick={() => updateValue(-step)}
         disabled={value <= min}
         className={cn(
-          "rounded-md text-zinc-400 hover:text-white hover:bg-white/[0.08] active:bg-white/[0.14] active:scale-90 transition-all duration-150 flex-shrink-0 disabled:opacity-25 disabled:pointer-events-none cursor-pointer",
-          size === "large" ? "h-8 w-8" : "h-7 w-7",
-          isPlaying && "bg-accent/20 text-accent"
+          "inline-flex items-center justify-center rounded-lg text-zinc-400 hover:text-white hover:bg-white/[0.08] active:bg-white/[0.14] active:scale-90 transition-all duration-150 flex-shrink-0 disabled:opacity-20 disabled:pointer-events-none cursor-pointer",
+          size === "large" ? "h-8 w-8" : "h-7 w-7"
         )}
         aria-label={decreaseLabel}
       >
         <Minus className={cn(size === "large" ? "h-4 w-4" : "h-3.5 w-3.5")} />
-      </Button>
+      </button>
 
       <span
         className={cn(
-          "font-bold tracking-tight transition-all select-none text-center px-1 truncate",
+          "font-bold tracking-tight tabular-nums transition-colors select-none text-center px-1 truncate text-zinc-100",
           size === "large"
             ? isZeroLabelShown
               ? "text-lg sm:text-xl tracking-normal"
@@ -93,26 +89,22 @@ export function Stepper({
               ? "text-sm sm:text-base tracking-normal"
               : "text-base sm:text-lg"
         )}
-        style={{ color: dayColor }}
       >
         {displayValue}
       </span>
 
-      <Button
+      <button
         type="button"
-        variant="ghost"
-        size="icon"
         onClick={() => updateValue(step)}
         disabled={value >= max}
         className={cn(
-          "rounded-md text-zinc-400 hover:text-white hover:bg-white/[0.08] active:bg-white/[0.14] active:scale-90 transition-all duration-150 flex-shrink-0 disabled:opacity-25 disabled:pointer-events-none cursor-pointer",
-          size === "large" ? "h-8 w-8" : "h-7 w-7",
-          isPlaying && "bg-accent/20 text-accent"
+          "inline-flex items-center justify-center rounded-lg text-zinc-400 hover:text-white hover:bg-white/[0.08] active:bg-white/[0.14] active:scale-90 transition-all duration-150 flex-shrink-0 disabled:opacity-20 disabled:pointer-events-none cursor-pointer",
+          size === "large" ? "h-8 w-8" : "h-7 w-7"
         )}
         aria-label={increaseLabel}
       >
         <Plus className={cn(size === "large" ? "h-4 w-4" : "h-3.5 w-3.5")} />
-      </Button>
+      </button>
     </div>
   )
 }

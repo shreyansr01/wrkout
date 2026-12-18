@@ -48,15 +48,15 @@ export default function ForgotPasswordPage() {
       const result = await response.json();
 
       if (!response.ok || !result.exists) {
-        setError("No account found with this username.");
+        setError("No account with that username.");
         return;
       }
 
       setUsername(normalizedUsername);
       setStep('email');
-      setMessage("We will send a one-time code to this email.");
+      setMessage("We'll send a 6-digit code here.");
     } catch (err) {
-      setError("Something went wrong. Please try again.");
+      setError("Request failed. Try again.");
       setDebugInfo(`Unexpected error: ${err instanceof Error ? err.message : 'Unknown error'}`);
     } finally {
       setLoading(false);
@@ -97,11 +97,11 @@ export default function ForgotPasswordPage() {
       } else {
         setRecoveryEmail(normalizedEmail);
         setStep('verify-code');
-        setMessage("A 6-digit code has been sent. Enter it below.");
+        setMessage("Code sent. Enter it below.");
         setDebugInfo(result.code ? `Development mode: ${result.code}` : "");
       }
     } catch (err) {
-      setError("Something went wrong. Please try again.");
+      setError("Request failed. Try again.");
       setDebugInfo(`Unexpected error: ${err instanceof Error ? err.message : 'Unknown error'}`);
     } finally {
       setLoading(false);
@@ -156,12 +156,12 @@ export default function ForgotPasswordPage() {
         console.error(`API error: ${resetResponse.status} - ${JSON.stringify(resetResult)}`);
       } else {
         setStep('success');
-        setMessage("Reset link sent. Check your inbox or spam folder.");
+        setMessage("Reset link sent. Check your inbox or spam.");
         setResetUrl(resetResult.resetUrl || "");
         setDebugInfo(resetResult.resetUrl ? "Email delivery is not configured; reset link generated for development." : "Email sent successfully via API");
       }
     } catch (err) {
-      setError("Something went wrong. Please try again.");
+      setError("Request failed. Try again.");
       setDebugInfo(`Unexpected error: ${err instanceof Error ? err.message : 'Unknown error'}`);
     } finally {
       setLoading(false);
@@ -189,26 +189,26 @@ export default function ForgotPasswordPage() {
         footerLinkText=""
       >
         <div className="space-y-6 text-center">
-          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl border border-emerald-500/25 bg-emerald-500/10 text-emerald-400 shadow-sm">
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl border border-emerald-900/55 bg-emerald-950/45 text-emerald-400 shadow-sm">
             <CheckCircle2 className="h-5 w-5" strokeWidth={2} />
           </div>
 
           <div className="space-y-1.5">
             <h3 className="text-base font-bold tracking-tight text-white">Reset link sent</h3>
             <p className="text-xs text-zinc-400 leading-relaxed max-w-xs mx-auto">
-              We sent a password reset link to <span className="text-zinc-200 font-semibold">{recoveryEmail}</span>. Check your inbox or spam folder.
+              Sent a reset link to <span className="text-zinc-200 font-semibold">{recoveryEmail}</span>. Check your inbox or spam.
             </p>
           </div>
 
           {resetUrl && (
             <div className="rounded-xl border border-zinc-800 bg-zinc-900/60 p-4 space-y-2 text-left">
-              <p className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Development Mode</p>
+              <p className="text-[11px] font-semibold text-zinc-500">Dev mode</p>
               <button
                 type="button"
                 onClick={() => window.location.href = resetUrl}
-                className="h-9 w-full rounded-xl border border-zinc-700/80 bg-zinc-800/80 hover:bg-zinc-700 text-xs font-semibold text-zinc-200 hover:text-white transition-all cursor-pointer flex items-center justify-center"
+                className="btn-secondary h-9 w-full rounded-xl"
               >
-                Bypass Email & Continue
+                Open reset link
               </button>
             </div>
           )}
@@ -217,7 +217,7 @@ export default function ForgotPasswordPage() {
             <button
               type="button"
               onClick={() => window.location.href = '/auth/signin'}
-              className="h-10 w-full rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-semibold text-xs shadow-sm transition-all active:scale-[0.98] border-none cursor-pointer flex items-center justify-center"
+              className="btn-primary h-10 w-full rounded-xl"
             >
               Back to sign in
             </button>
@@ -258,7 +258,7 @@ export default function ForgotPasswordPage() {
           </Alert>
         )}
         {error && (
-          <Alert variant="destructive" className="rounded-xl border border-red-500/20 bg-red-500/10 text-red-300 text-xs p-3">
+          <Alert variant="destructive" className="rounded-xl border border-red-900/50 bg-red-950/35 text-[#e04848] text-xs p-3">
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         )}
@@ -276,7 +276,7 @@ export default function ForgotPasswordPage() {
                 onChange={e => setUsername(e.target.value)}
                 required
                 autoComplete="username"
-                placeholder="Enter your username"
+                placeholder="Username"
                 className="h-10 w-full rounded-xl border border-zinc-800 bg-zinc-900/80 pl-9 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-600 focus:ring-1 focus:ring-zinc-600/50 transition-all"
                 disabled={loading}
               />
@@ -307,13 +307,13 @@ export default function ForgotPasswordPage() {
               </div>
             </div>
             <p className="text-[11px] font-medium text-zinc-500 mt-1">
-              Used for password recovery.
+              For password resets.
             </p>
           </div>
         ) : (
           <div className="space-y-1.5">
             <Label htmlFor="code" className="text-xs font-semibold text-zinc-300">
-              6-Digit Code
+              6-digit code
             </Label>
             <div className="relative w-full group">
               <Input
@@ -342,7 +342,7 @@ export default function ForgotPasswordPage() {
 
         <button
           type="submit"
-          className="h-10 w-full rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-semibold text-xs shadow-sm transition-all active:scale-[0.98] border-none cursor-pointer flex items-center justify-center mt-3 disabled:opacity-35 disabled:cursor-not-allowed disabled:pointer-events-none"
+          className="btn-primary h-10 w-full rounded-xl mt-3"
           disabled={loading}
         >
           {loading ? "Please wait..." : (

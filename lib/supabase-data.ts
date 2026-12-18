@@ -43,7 +43,11 @@ export async function loadUserWorkouts(supabase: SupabaseClientLike, userId: str
     .from('workouts')
     .select('*')
     .eq('user_id', userId)
-  if (error) return []
+    .order('created_at', { ascending: true })
+  if (error) {
+    console.error('Error loading workouts:', error)
+    throw error
+  }
   return data || []
 }
 
@@ -53,7 +57,11 @@ export async function loadUserWorkoutDays(supabase: SupabaseClientLike, userId: 
     .select('id')
     .eq('user_id', userId)
 
-  if (workoutsError || !workouts?.length) return []
+  if (workoutsError) {
+    console.error('Error loading workout ids:', workoutsError)
+    throw workoutsError
+  }
+  if (!workouts?.length) return []
 
   const workoutIds = workouts.map((row) => row.id)
   const { data, error } = await supabase
@@ -61,7 +69,10 @@ export async function loadUserWorkoutDays(supabase: SupabaseClientLike, userId: 
     .select('*')
     .in('workout_id', workoutIds)
 
-  if (error) return []
+  if (error) {
+    console.error('Error loading workout days:', error)
+    throw error
+  }
   return data || []
 }
 
@@ -85,7 +96,7 @@ export async function deleteWorkout(
 export async function loadWorkoutLogs(
   supabase: SupabaseClientLike,
   userId: string,
-  limit: number = 50,
+  limit: number = 100,
   offset: number = 0,
 ): Promise<WorkoutLog[]> {
   const { data, error } = await supabase
@@ -93,19 +104,23 @@ export async function loadWorkoutLogs(
     .select('*')
     .eq('user_id', userId)
     .order('performed_at', { ascending: false })
+    .order('created_at', { ascending: false })
     .range(offset, offset + limit - 1)
 
   if (error) {
     console.error('Error loading workout logs:', error)
-    return []
+    throw error
   }
   return data || []
 }
 
 export async function saveWorkoutLog(supabase: SupabaseClientLike, log: WorkoutLog, userId: string): Promise<void> {
+  // Exclude generated `volume` column so re-saving/undoing DB-loaded logs never violates Postgres GENERATED ALWAYS
+  const { volume: _volume, ...logWithoutVolume } = log
+
   const { error } = await supabase.from('workout_logs').upsert([
     {
-      ...log,
+      ...logWithoutVolume,
       user_id: userId,
       workout_day_id: log.workout_day_id ?? null,
       created_at: log.created_at,
@@ -192,7 +207,7 @@ export async function createExercise(
 
   if (error) {
     console.error('Error creating exercise:', error)
-    return null
+    throw error
   }
 
   return data?.id || null
@@ -219,6 +234,7 @@ export async function createDefaultRoutinesForWorkout(
 
   if (exError) {
     console.error('Error upserting default exercises:', exError)
+    throw exError
   }
 
   const findExId = (name: string): string | undefined =>
@@ -291,7 +307,13 @@ export async function createWorkoutWithDefaults(
     throw workoutError
   }
 
-  const days = await createDefaultRoutinesForWorkout(supabase, userId, workoutId)
+  let days: WorkoutDay[]
+  try {
+    days = await createDefaultRoutinesForWorkout(supabase, userId, workoutId)
+  } catch (error) {
+    await supabase.from('workouts').delete().eq('id', workoutId).eq('user_id', userId)
+    throw error
+  }
 
   return {
     workout: {

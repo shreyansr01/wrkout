@@ -12,10 +12,11 @@ interface UseWorkoutLogicProps {
     logs: WorkoutLog[]
     // Current day's configuration
     workoutDays: WorkoutDay[]
+    today?: string
 }
 
-export function useWorkoutLogic({ workoutId, dayId, logs, workoutDays }: UseWorkoutLogicProps) {
-    const today = getLocalDateYYYYMMDD()
+export function useWorkoutLogic({ workoutId, dayId, logs, workoutDays, today: todayProp }: UseWorkoutLogicProps) {
+    const today = todayProp || getLocalDateYYYYMMDD()
 
     // Memoize completed logs for the current session
     const completedLogs = useMemo(() => {

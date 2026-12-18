@@ -56,7 +56,7 @@ export function TabNavigation({ activeTab, onTabChange }: TabNavigationProps) {
               "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-zinc-950",
               isActive 
                 ? "bg-zinc-800/90 text-white border border-zinc-700/60 shadow-sm" 
-                : "text-zinc-400 hover:bg-zinc-900/60 hover:text-zinc-200"
+                : "text-zinc-400 hover:bg-white/[0.06] hover:text-zinc-200"
             )}
             aria-label={tab.ariaLabel}
             aria-selected={isActive}

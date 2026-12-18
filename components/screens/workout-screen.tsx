@@ -1,17 +1,14 @@
 "use client"
 
 import { useState, useEffect, useMemo, useRef } from "react"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Card, CardContent } from "@/components/ui/card"
 import { DayExercises } from "@/components/dashboard/day-exercises"
 import { EmptyWorkoutState } from "@/components/dashboard/empty-workout-state"
-import { RoutineSelector } from "@/components/dashboard/routine-selector"
+import { WorkoutFilterBar } from "@/components/dashboard/workout-filter-bar"
 import { AddWorkoutDialog } from "@/components/settings/add-workout-dialog"
 import { useTheme } from "@/components/theme-context"
 import type { Workout, WorkoutLog, WorkoutDay } from "@/lib/types"
 import {
-  cn,
-  formatDayTabLabel,
   formatDayTitle,
   getLocalDateYYYYMMDD,
   getWorkoutDayColor,
@@ -23,11 +20,11 @@ import {
   saveSelectedWorkout,
   loadSelectedWorkout,
 } from "@/lib/storage"
-import { Button } from "@/components/ui/button"
+import { EmptyStateCard } from "@/components/ui/empty-state-card"
 import { useWorkoutLogic } from "@/hooks/use-workout-logic"
 import { CompletionModal } from "@/components/modals/completion-modal"
 import { motion } from "framer-motion"
-import { Plus, Dumbbell } from "lucide-react"
+import { Plus, Dumbbell, AlertTriangle, RefreshCw } from "lucide-react"
 import { v4 as uuidv4 } from 'uuid'
 import { useAuth } from '@/lib/auth'
 import { useToast } from "@/hooks/use-toast"
@@ -36,11 +33,14 @@ import { ToastAction } from "@/components/ui/toast"
 interface WorkoutScreenProps {
   workouts: Workout[]
   workoutDays: WorkoutDay[]
+  isLoading?: boolean
+  loadError?: string | null
+  onRetry?: () => void
   onAddWorkoutLog: (log: WorkoutLog) => void | Promise<void>
   logs: WorkoutLog[]
-  onDeleteWorkoutLog: (logId: string) => void | Promise<void>
+  onDeleteWorkoutLog: (logId: string) => Promise<boolean>
   onCreateWorkout: (name: string) => Promise<Workout | null>
-  onNavigateToSettings?: () => void
+  onNavigateToSettings?: (workoutId?: string, daySlug?: string) => void
 }
 
 const CONTAINER_VARIANTS = {
@@ -63,6 +63,9 @@ const ITEM_VARIANTS = {
 export function WorkoutScreen({
   workouts,
   workoutDays,
+  isLoading = false,
+  loadError = null,
+  onRetry,
   onAddWorkoutLog,
   onCreateWorkout,
   logs,
@@ -80,8 +83,7 @@ export function WorkoutScreen({
   const { colorMode } = useTheme()
   const { toast } = useToast()
 
-  const hasCelebratedRef = useRef(false)
-  const isInitialMountRef = useRef(true)
+  const prevProgressRef = useRef<{ key: string; progress: number } | null>(null)
 
   const currentWorkoutDays = useMemo(
     () => workoutDays.filter((d) => d.workout_id === selectedWorkout),
@@ -163,39 +165,46 @@ export function WorkoutScreen({
     dayId: selectedDay,
     logs,
     workoutDays,
+    today,
   })
+
+  const activeDisplayDay = useMemo(
+    () => displayDays.find((d) => d.day_id === selectedDay) || displayDays[0],
+    [displayDays, selectedDay]
+  )
+
+  const activeCompletedCount = useMemo(() => {
+    if (!activeDisplayDay?.exercises?.length) return 0
+    return activeDisplayDay.exercises.filter((ex) => completedExerciseNames.has(ex.name)).length
+  }, [activeDisplayDay, completedExerciseNames])
 
   useEffect(() => {
     if (!selectedWorkout) return
+    const sessionKey = `${selectedWorkout}:${selectedDay}:${today}`
+    const prev = prevProgressRef.current
 
-    if (activeProgress === 100) {
-      if (!isInitialMountRef.current && !hasCelebratedRef.current) {
-        setShowCompletionModal(true)
-        hasCelebratedRef.current = true
-      }
-    } else {
-      hasCelebratedRef.current = false
+    if (prev && prev.key === sessionKey && prev.progress < 100 && activeProgress === 100) {
+      setShowCompletionModal(true)
     }
 
-    if (isInitialMountRef.current) {
-      isInitialMountRef.current = false
-    }
-  }, [activeProgress, selectedWorkout])
+    prevProgressRef.current = { key: sessionKey, progress: activeProgress }
+  }, [activeProgress, selectedWorkout, selectedDay, today])
 
   const handleToggleExercise = async (exerciseName: string, isCompleted: boolean) => {
     if (!isCompleted) {
       const log = completedLogs.get(exerciseName)
       if (!log) return
 
-      await onDeleteWorkoutLog(log.id)
+      const deleted = await onDeleteWorkoutLog(log.id)
+      if (!deleted) return
 
       toast({
         variant: "destructive",
-        title: "Log deleted",
-        description: `${exerciseName} unchecked`,
+        title: "Removed log",
+        description: exerciseName,
         action: (
           <ToastAction
-            altText="Undo delete log"
+            altText="Undo remove log"
             onClick={() => onAddWorkoutLog(log)}
           >
             Undo
@@ -243,41 +252,77 @@ export function WorkoutScreen({
     } catch (error) {
       console.error("Error creating workout with default days:", error)
       toast({
-        variant: "destructive",
-        title: "Error",
-        description: "Failed to create routine.",
+        variant: "error",
+        title: "Couldn't create routine",
+        description: "Check your connection and try again.",
       })
     }
+  }
+
+  if (isLoading) {
+    return (
+      <Card className="border-0 shadow-none bg-transparent max-w-[410px] mx-auto w-full workout-selector">
+        <CardContent className="p-0 pb-2">
+          <div className="flex flex-col mb-5 pt-2 sm:pt-4">
+            <h1 className="page-title">Train</h1>
+          </div>
+          <div className="flex items-center gap-2 mb-4">
+            <div className="h-[34px] flex-1 rounded-xl border border-zinc-800/70 bg-zinc-900/50 animate-pulse" />
+            <div className="h-[34px] w-24 rounded-xl border border-zinc-800/70 bg-zinc-900/50 animate-pulse" />
+          </div>
+          <div className="rounded-2xl border border-zinc-800/70 bg-zinc-900/40 divide-y divide-zinc-800/60 overflow-hidden">
+            {[0, 1, 2, 3].map((i) => (
+              <div key={i} className="h-14 px-4 flex items-center gap-3">
+                <div className="h-5 w-5 rounded-[6px] bg-zinc-800/80 animate-pulse" />
+                <div className="h-3.5 w-36 rounded bg-zinc-800/80 animate-pulse" />
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+    )
+  }
+
+  if (loadError) {
+    return (
+      <Card className="border-0 shadow-none bg-transparent max-w-[410px] mx-auto w-full workout-selector">
+        <CardContent className="p-0 pb-2">
+          <div className="flex flex-col mb-5 pt-2 sm:pt-4">
+            <h1 className="page-title">Train</h1>
+          </div>
+          <EmptyStateCard
+            icon={AlertTriangle}
+            variant="error"
+            title="Couldn't load workouts"
+            description="Check your connection and try again."
+            actionLabel={onRetry ? "Retry" : undefined}
+            actionIcon={onRetry ? <RefreshCw className="h-3.5 w-3.5 text-zinc-300" /> : undefined}
+            onAction={onRetry}
+          />
+        </CardContent>
+      </Card>
+    )
   }
 
   if (workouts.length === 0) {
     return (
       <>
         <Card className="border-0 shadow-none bg-transparent max-w-[410px] mx-auto w-full workout-selector">
-          <CardContent className="px-3 sm:px-4 pt-0 pb-2">
+          <CardContent className="p-0 pb-2">
             <div className="flex items-center justify-between mb-5 pt-2 sm:pt-4">
-              <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
+              <h1 className="page-title">
                 Train
               </h1>
             </div>
 
-            <div className="flex flex-col items-center justify-center min-h-[300px] p-8 text-center rounded-2xl border border-zinc-800/80 bg-zinc-900/40 backdrop-blur-md w-full select-none">
-              <div className="w-12 h-12 rounded-2xl border border-zinc-800/90 bg-zinc-900/80 flex items-center justify-center mb-3.5 shadow-sm text-zinc-400">
-                <Dumbbell className="h-5 w-5 text-zinc-400" strokeWidth={1.8} />
-              </div>
-              <h3 className="text-base font-bold text-zinc-100 mb-1 tracking-tight">No Workout Routines</h3>
-              <p className="text-zinc-400 text-xs max-w-xs mb-4 leading-relaxed font-medium">
-                Create a routine to start tracking your workouts.
-              </p>
-              <Button
-                onClick={() => setIsAddWorkoutOpen(true)}
-                className="h-8 px-3.5 rounded-xl text-xs font-semibold bg-zinc-800/90 hover:bg-zinc-700 text-zinc-100 border border-zinc-700/70 shadow-sm transition-all flex items-center gap-1.5 active:scale-95 cursor-pointer"
-                aria-label="Create routine"
-              >
-                <Plus className="h-3.5 w-3.5 text-zinc-400" aria-hidden="true" />
-                <span>Create Routine</span>
-              </Button>
-            </div>
+            <EmptyStateCard
+              icon={Dumbbell}
+              title="No routines yet"
+              description="Add a split to start logging."
+              actionLabel="Create routine"
+              actionIcon={<Plus className="h-3.5 w-3.5 text-zinc-400" aria-hidden="true" />}
+              onAction={() => setIsAddWorkoutOpen(true)}
+            />
           </CardContent>
         </Card>
 
@@ -295,93 +340,65 @@ export function WorkoutScreen({
   return (
     <>
       <Card className="border-0 shadow-none bg-transparent max-w-[410px] mx-auto w-full workout-selector">
-        <CardContent className="px-3 sm:px-4 pt-0 pb-2">
+        <CardContent className="p-0 pb-2">
           <motion.div
             initial="hidden"
             animate="visible"
             variants={CONTAINER_VARIANTS}
             className="w-full"
           >
-            <Tabs value={selectedDay} onValueChange={handleDayChange} className="w-full">
-              <motion.div variants={ITEM_VARIANTS} className="flex flex-col mb-5 pt-2 sm:pt-4">
-                <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
-                  Train
-                </h1>
-              </motion.div>
+            <motion.div variants={ITEM_VARIANTS} className="flex flex-col mb-5 pt-2 sm:pt-4">
+              <h1 className="page-title">
+                Train
+              </h1>
+              {activeDisplayDay && (
+                <p className="text-xs text-zinc-400 font-medium mt-1.5 tracking-[0.01em] tabular-nums">
+                  {formatDayTitle(activeDisplayDay.day_id, activeDisplayDay.name)}
+                  {activeDisplayDay.exercises.length > 0 && (
+                    <> ({activeCompletedCount} of {activeDisplayDay.exercises.length})</>
+                  )}
+                </p>
+              )}
+            </motion.div>
 
-              <motion.div variants={ITEM_VARIANTS} className="flex items-center gap-2 mb-4">
-                <TabsList className="grid grid-cols-4 flex-1 min-w-0 h-[34px] min-h-[34px] bg-zinc-900/70 border border-zinc-800/70 backdrop-blur-xl p-[2px] rounded-xl gap-0.5 items-center overflow-hidden">
-                  {displayDays.map((d) => {
-                    const day = d.day_id
-                    const dayColor = getWorkoutDayColor(day, colorMode)
-                    const label = formatDayTabLabel(day)
-                    const isSelected = selectedDay === day
+            <motion.div variants={ITEM_VARIANTS} className="mb-4">
+              <WorkoutFilterBar
+                days={displayDays}
+                selectedDaySlug={selectedDay}
+                onSelectDay={handleDayChange}
+                workouts={workouts}
+                selectedWorkoutId={selectedWorkout}
+                onSelectWorkout={(workoutId) => {
+                  setSelectedWorkout(workoutId)
+                  saveSelectedWorkout(workoutId)
+                }}
+              />
+            </motion.div>
 
-                    return (
-                      <TabsTrigger
-                        key={day}
-                        value={day}
-                        className={cn(
-                          'w-full min-w-0 h-[28px] rounded-[9px] flex items-center justify-center px-1 sm:px-2 transition-all duration-150 ease-out select-none border',
-                          'text-[11px] font-semibold tracking-tight my-0',
-                          isSelected
-                            ? 'font-bold shadow-sm'
-                            : 'bg-transparent text-zinc-400 border-transparent hover:text-zinc-200 hover:bg-white/[0.04]'
-                        )}
-                        style={{
-                          color: isSelected ? dayColor : undefined,
-                          backgroundColor: isSelected
-                            ? `color-mix(in srgb, ${dayColor} 7%, #1a1a1e)`
-                            : undefined,
-                          borderColor: isSelected
-                            ? `color-mix(in srgb, ${dayColor} 16%, #2c2c30)`
-                            : 'transparent',
-                        }}
-                        aria-label={`${label} day`}
-                      >
-                        <span className="truncate">{label}</span>
-                      </TabsTrigger>
-                    )
-                  })}
-                </TabsList>
-
-                <RoutineSelector
-                  workouts={workouts}
-                  selectedWorkoutId={selectedWorkout}
-                  onSelectWorkout={(workoutId) => {
-                    setSelectedWorkout(workoutId)
-                    saveSelectedWorkout(workoutId)
+            <motion.div variants={ITEM_VARIANTS}>
+              {activeDisplayDay && activeDisplayDay.exercises.length > 0 ? (
+                <DayExercises
+                  key={activeDisplayDay.id}
+                  exercises={activeDisplayDay.exercises}
+                  dayId={activeDisplayDay.day_id}
+                  workoutId={activeDisplayDay.workout_id}
+                  logs={logs}
+                  completedLogs={completedLogs}
+                  completedExerciseNames={completedExerciseNames}
+                  onLogWorkout={async (log) => {
+                    await onAddWorkoutLog({ ...log, workout_day_id: activeDisplayDay.id })
                   }}
+                  onToggleExercise={handleToggleExercise}
+                  dayColor={getWorkoutDayColor(activeDisplayDay.day_id, colorMode)}
                 />
-              </motion.div>
-
-              <motion.div variants={ITEM_VARIANTS}>
-                {displayDays.map((day) => (
-                  <TabsContent key={day.id} value={day.day_id} className="mt-0">
-                    {day.exercises.length > 0 ? (
-                      <DayExercises
-                        key={day.id}
-                        exercises={day.exercises}
-                        dayId={day.day_id}
-                        workoutId={day.workout_id}
-                        completedExerciseNames={completedExerciseNames}
-                        onLogWorkout={async (log) => {
-                          await onAddWorkoutLog({ ...log, workout_day_id: day.id })
-                        }}
-                        onToggleExercise={handleToggleExercise}
-                        dayColor={getWorkoutDayColor(day.day_id, colorMode)}
-                      />
-                    ) : (
-                      <EmptyWorkoutState
-                        dayId={day.day_id}
-                        dayName={day.name}
-                        onStart={onNavigateToSettings}
-                      />
-                    )}
-                  </TabsContent>
-                ))}
-              </motion.div>
-            </Tabs>
+              ) : activeDisplayDay ? (
+                <EmptyWorkoutState
+                  dayId={activeDisplayDay.day_id}
+                  dayName={activeDisplayDay.name}
+                  onStart={onNavigateToSettings ? () => onNavigateToSettings(selectedWorkout, activeDisplayDay.day_id) : undefined}
+                />
+              ) : null}
+            </motion.div>
           </motion.div>
         </CardContent>
       </Card>
@@ -389,6 +406,9 @@ export function WorkoutScreen({
       <CompletionModal
         isOpen={showCompletionModal}
         onClose={() => setShowCompletionModal(false)}
+        dayTitle={activeDisplayDay ? formatDayTitle(activeDisplayDay.day_id, activeDisplayDay.name) : undefined}
+        exerciseCount={activeDisplayDay?.exercises.length}
+        dayColor={getWorkoutDayColor(selectedDay, colorMode)}
       />
     </>
   )

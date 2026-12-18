@@ -11,10 +11,11 @@
 ## Features
 
 - **Inline logging:** Adjust weight, reps, and sets with steppers and save in one tap.
-- **Progressive overload:** Automatic volume calculation and session-to-session trend indicators.
-- **PPL + Flex routines:** Organize Push, Pull, Legs, and Flex days with built-in or custom exercises.
-- **Simple auth:** Username sign-in with optional email recovery.
-- **Audio & haptics:** Subtle tick sounds and vibration feedback on set completion.
+- **Progressive overload:** Automatic volume calculation (including bodyweight sets) and session-to-session trend indicators.
+- **PPL & Flex routines:** Organize Push, Pull, Legs, and Flex days with built-in suggestions or custom exercises.
+- **Interactive demo:** Try logging sets and checking progress trends without creating an account.
+- **Simple auth & recovery:** Username sign-in with optional email recovery.
+- **Haptic feedback:** Subtle mobile vibration feedback on set logging and stepper adjustments.
 
 ## Tech Stack
 
@@ -45,4 +46,4 @@
 
 ## Author
 
-**Shreyan Sardar** — [Portfolio](https://shreyansr.vercel.app/) · [GitHub](https://github.com/shreyansr01) · [LinkedIn](https://www.linkedin.com/in/shreyansardar/)
+**Shreyan Sardar**: [Portfolio](https://shreyansr.vercel.app/) / [GitHub](https://github.com/shreyansr01) / [LinkedIn](https://www.linkedin.com/in/shreyansardar/)

@@ -64,11 +64,11 @@ export async function POST(request: NextRequest) {
     }
 
     if (!EMAIL_PATTERN.test(normalizedEmail)) {
-      return NextResponse.json({ error: 'Please enter a valid email address' }, { status: 400 });
+      return NextResponse.json({ error: 'Enter a valid email.' }, { status: 400 });
     }
 
     if (!code || code.length !== 6 || !/^\d+$/.test(code)) {
-      return NextResponse.json({ error: 'Please enter a valid 6-digit verification code' }, { status: 400 });
+      return NextResponse.json({ error: 'Enter a 6-digit code.' }, { status: 400 });
     }
 
     const serviceRoleSupabase = createServiceRoleClient();
@@ -84,27 +84,27 @@ export async function POST(request: NextRequest) {
       .limit(1);
 
     if (dbError || !verifiedRecords || verifiedRecords.length === 0) {
-      return NextResponse.json({ error: 'Verification code has not been verified.' }, { status: 400 });
+      return NextResponse.json({ error: 'Verify your code first.' }, { status: 400 });
     }
 
     const usedAt = new Date(verifiedRecords[0].used_at);
     const fiveMinutesAgo = new Date(Date.now() - 5 * 60 * 1000);
     if (usedAt < fiveMinutesAgo) {
-      return NextResponse.json({ error: 'Verification session expired. Please verify your code again.' }, { status: 400 });
+      return NextResponse.json({ error: 'Verification expired. Request a new code.' }, { status: 400 });
     }
 
     // 2. Fetch the user profile by username
     const user = await findUserByUsername(serviceRoleSupabase, normalizedUsername);
 
     if (!user) {
-      return NextResponse.json({ error: 'No account found with this username' }, { status: 404 });
+      return NextResponse.json({ error: 'No account with that username.' }, { status: 404 });
     }
 
     // 3. Verify or associate the recovery email with the user's metadata
     const registeredEmail = user.user_metadata?.recovery_email;
     if (registeredEmail) {
       if (registeredEmail.trim().toLowerCase() !== normalizedEmail) {
-        return NextResponse.json({ error: 'The email address provided does not match the registered recovery email.' }, { status: 400 });
+        return NextResponse.json({ error: "That email doesn't match your recovery email." }, { status: 400 });
       }
     } else {
       // Auto-associate the recovery email with the account for future resets
@@ -127,7 +127,7 @@ export async function POST(request: NextRequest) {
 
     if (error || !data.properties?.action_link) {
       return NextResponse.json(
-        { error: error?.message || 'Failed to generate password reset link' },
+        { error: error?.message || 'Could not create reset link.' },
         { status: 500 }
       );
     }
@@ -139,7 +139,7 @@ export async function POST(request: NextRequest) {
     });
 
     if (delivery.error) {
-      return NextResponse.json({ error: 'Failed to send password reset email' }, { status: 502 });
+      return NextResponse.json({ error: 'Could not send reset email.' }, { status: 502 });
     }
 
     if (!delivery.configured) {

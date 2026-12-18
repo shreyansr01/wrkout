@@ -13,7 +13,7 @@ function SignInMessage() {
   const message = searchParams.get('message');
   if (!message) return null;
   return (
-    <Alert className="mb-6">
+    <Alert className="mb-4 rounded-xl border border-zinc-800 bg-zinc-900/80 text-zinc-200 text-xs p-3">
       <AlertDescription>{message}</AlertDescription>
     </Alert>
   );

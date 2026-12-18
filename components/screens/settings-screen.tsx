@@ -2,8 +2,10 @@
 
 import { useState, useEffect, useMemo } from "react"
 import dynamic from 'next/dynamic'
-import { Plus } from "lucide-react"
+import { AlertTriangle, Plus, RefreshCw, Trash2 } from "lucide-react"
 import { motion } from "framer-motion"
+import { EmptyStateCard } from "@/components/ui/empty-state-card"
+import { Tooltip } from "@/components/ui/tooltip"
 import { v4 as uuidv4 } from 'uuid'
 import { createClientComponentClient } from '@supabase/auth-helpers-nextjs'
 import { useToast } from "@/hooks/use-toast"
@@ -34,6 +36,13 @@ const OnboardingGuide = dynamic(
 interface SettingsScreenProps {
   workouts: Workout[]
   workoutDays: WorkoutDay[]
+  isLoading?: boolean
+  loadError?: string | null
+  onRetry?: () => void
+  initialWorkoutId?: string
+  initialDaySlug?: string
+  isDemoMode?: boolean
+  onExitDemo?: () => void
   onCreateWorkout: (name: string) => Promise<Workout | null>
   onDeleteWorkout: (workoutId: string) => Promise<void>
   onUpdateDayExercises: (dayId: string, exercises: WorkoutExercise[]) => Promise<void>
@@ -59,6 +68,13 @@ const ITEM_VARIANTS = {
 export function SettingsScreen({
   workouts,
   workoutDays,
+  isLoading = false,
+  loadError = null,
+  onRetry,
+  initialWorkoutId,
+  initialDaySlug,
+  isDemoMode = false,
+  onExitDemo,
   onCreateWorkout,
   onDeleteWorkout,
   onUpdateDayExercises,
@@ -67,17 +83,17 @@ export function SettingsScreen({
   const [isAddExerciseOpen, setIsAddExerciseOpen] = useState(false)
   const [newWorkoutName, setNewWorkoutName] = useState("")
   const [newExerciseName, setNewExerciseName] = useState("")
+  const [activeRoutineId, setActiveRoutineId] = useState<string>(initialWorkoutId || "")
+  const [activeDaySlug, setActiveDaySlug] = useState<string>(initialDaySlug || "push")
   const [selectedWorkoutId, setSelectedWorkoutId] = useState<string | null>(null)
   const [selectedDayId, setSelectedDayId] = useState<string | null>(null)
-  const [expandedWorkouts, setExpandedWorkouts] = useState<Record<string, boolean>>({})
-  const [expandedDays, setExpandedDays] = useState<Record<string, boolean>>({})
   const [showOnboarding, setShowOnboarding] = useState(false)
   const [isSignOutOpen, setIsSignOutOpen] = useState(false)
   const [isEditMode, setIsEditMode] = useState(false)
 
   const [pendingExerciseOpen, setPendingExerciseOpen] = useState<{ workoutId: string; dayId: string } | null>(null)
   const [isDeleteAllWorkoutsOpen, setIsDeleteAllWorkoutsOpen] = useState(false)
-  const [pendingDeleteWorkoutId, setPendingDeleteWorkoutId] = useState<string | null>(null)
+  const [pendingDeleteWorkout, setPendingDeleteWorkout] = useState<{ id: string; name: string } | null>(null)
   const [workoutToDelete, setWorkoutToDelete] = useState<{ id: string; name: string } | null>(null)
   const [exerciseToDelete, setExerciseToDelete] = useState<{
     workoutId: string
@@ -112,6 +128,22 @@ export function SettingsScreen({
   }, [availableExercises, newExerciseName])
 
   useEffect(() => {
+    if (initialWorkoutId && workouts.some((w) => w.id === initialWorkoutId)) {
+      setActiveRoutineId(initialWorkoutId)
+    } else if (workouts.length > 0 && !workouts.some((w) => w.id === activeRoutineId)) {
+      setActiveRoutineId(workouts[0].id)
+    } else if (workouts.length === 0 && isEditMode) {
+      setIsEditMode(false)
+    }
+  }, [workouts, activeRoutineId, initialWorkoutId, isEditMode])
+
+  useEffect(() => {
+    if (initialDaySlug) {
+      setActiveDaySlug(initialDaySlug)
+    }
+  }, [initialDaySlug])
+
+  useEffect(() => {
     if (user) {
       loadUserExercises(supabase, user.id).then(setAvailableExercises)
     }
@@ -141,40 +173,8 @@ export function SettingsScreen({
     }
   }, [pendingExerciseOpen])
 
-  const clearNestedExpandedDays = (workoutId: string) => {
-    setExpandedDays((prevDays) => {
-      const nextDays = { ...prevDays }
-      let changed = false
-      Object.keys(nextDays).forEach((key) => {
-        if (key.startsWith(`${workoutId}-`)) {
-          delete nextDays[key]
-          changed = true
-        }
-      })
-      return changed ? nextDays : prevDays
-    })
-  }
-
-  const toggleWorkoutExpanded = (workoutId: string) => {
-    haptic("light")
-    setExpandedWorkouts((prev) => {
-      const nextExpanded = !prev[workoutId]
-      if (!nextExpanded) {
-        setTimeout(() => clearNestedExpandedDays(workoutId), 300)
-      } else {
-        clearNestedExpandedDays(workoutId)
-      }
-      return { ...prev, [workoutId]: nextExpanded }
-    })
-  }
-
-  const toggleDayExpanded = (dayKey: string) => {
-    haptic("light")
-    setExpandedDays((prev) => ({ ...prev, [dayKey]: !prev[dayKey] }))
-  }
-
   const handleAddWorkout = async () => {
-    if (!newWorkoutName.trim() || !user) return
+    if (!newWorkoutName.trim() || (!user && !isDemoMode)) return
     const workoutName = newWorkoutName.trim()
 
     try {
@@ -182,18 +182,19 @@ export function SettingsScreen({
       setNewWorkoutName("")
       setIsAddWorkoutOpen(false)
       if (created) {
-        setExpandedWorkouts((prev) => ({ ...prev, [created.id]: true }))
+        setActiveRoutineId(created.id)
+        setActiveDaySlug("push")
       }
       toast({ title: "Routine created", description: workoutName })
     } catch (error) {
       console.error("Failed to add workout with default days:", error)
-      toast({ variant: "destructive", title: "Error", description: "Failed to create workout." })
+      toast({ variant: "error", title: "Couldn't create routine", description: "Check your connection and try again." })
     }
   }
 
   const handleDeleteWorkout = (workoutId: string, workoutName: string) => {
     if (workouts.length === 1) {
-      setPendingDeleteWorkoutId(workoutId)
+      setPendingDeleteWorkout({ id: workoutId, name: workoutName })
       setIsDeleteAllWorkoutsOpen(true)
       return
     }
@@ -201,7 +202,7 @@ export function SettingsScreen({
   }
 
   const confirmDeleteWorkout = async () => {
-    if (!workoutToDelete || !user) return
+    if (!workoutToDelete || (!user && !isDemoMode)) return
     const target = workoutToDelete
     setWorkoutToDelete(null)
 
@@ -209,25 +210,25 @@ export function SettingsScreen({
       await onDeleteWorkout(target.id)
       toast({ variant: "destructive", title: "Routine deleted", description: target.name })
     } catch {
-      toast({ variant: "destructive", title: "Error", description: "Failed to delete routine." })
+      toast({ variant: "error", title: "Couldn't delete routine", description: "Check your connection and try again." })
     }
   }
 
   const confirmDeleteLastWorkout = async () => {
-    if (!pendingDeleteWorkoutId || !user) return
-    const targetId = pendingDeleteWorkoutId
-    setPendingDeleteWorkoutId(null)
+    if (!pendingDeleteWorkout || (!user && !isDemoMode)) return
+    const target = pendingDeleteWorkout
+    setPendingDeleteWorkout(null)
 
     try {
-      await onDeleteWorkout(targetId)
-      toast({ variant: "destructive", title: "Routine deleted", description: "Last routine removed." })
+      await onDeleteWorkout(target.id)
+      toast({ variant: "destructive", title: "Routine deleted", description: target.name })
     } catch {
-      toast({ variant: "destructive", title: "Error", description: "Failed to delete routine." })
+      toast({ variant: "error", title: "Couldn't delete routine", description: "Check your connection and try again." })
     }
   }
 
   const handleAddExercise = async () => {
-    if (!newExerciseName.trim() || !selectedWorkoutId || !selectedDayId || !user) return
+    if (!newExerciseName.trim() || !selectedWorkoutId || !selectedDayId || (!user && !isDemoMode)) return
     setIsCreatingExercise(true)
 
     try {
@@ -240,15 +241,16 @@ export function SettingsScreen({
       let exerciseId = existing?.id
       const finalExerciseName = existing ? existing.name : newExerciseName.trim()
 
-      if (!exerciseId) {
+      if (!exerciseId && user) {
         exerciseId = (await createExercise(supabase, user.id, finalExerciseName)) || undefined
-        if (exerciseId) {
-          setAvailableExercises((prev) =>
-            [...prev, { id: exerciseId as string, name: finalExerciseName }].sort((a, b) =>
-              a.name.localeCompare(b.name)
-            )
-          )
+        if (!exerciseId) {
+          throw new Error("Missing exercise ID")
         }
+        setAvailableExercises((prev) =>
+          [...prev, { id: exerciseId as string, name: finalExerciseName }].sort((a, b) =>
+            a.name.localeCompare(b.name)
+          )
+        )
       }
 
       const updatedExercises = [
@@ -262,7 +264,7 @@ export function SettingsScreen({
       toast({ title: "Exercise added", description: finalExerciseName })
     } catch (err) {
       console.error("Failed to add exercise:", err)
-      toast({ variant: "destructive", title: "Error", description: "Failed to save exercise." })
+      toast({ variant: "error", title: "Couldn't add exercise", description: "Check your connection and try again." })
     } finally {
       setIsCreatingExercise(false)
     }
@@ -270,7 +272,7 @@ export function SettingsScreen({
 
   const moveExercise = async (dayId: string, index: number, direction: -1 | 1) => {
     const dayToUpdate = workoutDays.find((day) => day.id === dayId)
-    if (!dayToUpdate || !user) return
+    if (!dayToUpdate || (!user && !isDemoMode)) return
 
     const targetIndex = index + direction
     if (targetIndex < 0 || targetIndex >= dayToUpdate.exercises.length) return
@@ -280,17 +282,13 @@ export function SettingsScreen({
 
     try {
       await onUpdateDayExercises(dayId, exercises)
-      toast({
-        title: "Exercise reordered",
-        description: direction === -1 ? "Moved up." : "Moved down.",
-      })
     } catch {
-      toast({ variant: "destructive", title: "Error", description: "Failed to reorder exercise." })
+      toast({ variant: "error", title: "Couldn't reorder exercise", description: "Check your connection and try again." })
     }
   }
 
   const confirmDeleteExercise = async () => {
-    if (!exerciseToDelete || !user) return
+    if (!exerciseToDelete || (!user && !isDemoMode)) return
     const target = exerciseToDelete
     setExerciseToDelete(null)
 
@@ -300,74 +298,118 @@ export function SettingsScreen({
     const updatedExercises = (dayToUpdate.exercises || []).filter((ex) => ex.id !== target.id)
     try {
       await onUpdateDayExercises(target.dayId, updatedExercises)
-      toast({ variant: "destructive", title: "Exercise deleted", description: target.name })
+      toast({ variant: "destructive", title: "Removed exercise", description: target.name })
     } catch {
-      toast({ variant: "destructive", title: "Error", description: "Failed to delete exercise." })
+      toast({ variant: "error", title: "Couldn't remove exercise", description: "Check your connection and try again." })
     }
   }
 
+  const activeRoutine = workouts.find((w) => w.id === activeRoutineId) || workouts[0]
+
   return (
-    <div className="w-full max-w-[410px] mx-auto pb-24 px-3 sm:px-4">
+    <div className="w-full max-w-[410px] mx-auto">
       <motion.div initial="hidden" animate="visible" variants={CONTAINER_VARIANTS}>
         <motion.div variants={ITEM_VARIANTS} className="flex flex-col mb-6 pt-2 sm:pt-4">
-          <h1 className="text-2xl sm:text-3xl font-extrabold text-foreground tracking-tight">
+          <h1 className="page-title">
             Settings
           </h1>
         </motion.div>
 
         <div className="space-y-6">
-          <motion.section variants={ITEM_VARIANTS} className="space-y-3">
-            <div className="flex items-center justify-between px-0.5">
-              <h2 className="text-base font-extrabold text-zinc-100 tracking-tight">Routines</h2>
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => setIsEditMode((prev) => !prev)}
-                  className={cn(
-                    "px-2.5 py-1 rounded-lg text-xs font-medium transition-colors cursor-pointer",
-                    isEditMode
-                      ? "bg-emerald-950/60 text-emerald-400 hover:bg-emerald-900/50"
-                      : "text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/50"
-                  )}
-                >
-                  {isEditMode ? "Done" : "Edit"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setIsAddWorkoutOpen(true)}
-                  className="p-1 rounded-lg text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800/50 transition-colors cursor-pointer flex items-center justify-center"
-                  aria-label="New Routine"
-                >
-                  <Plus className="h-4 w-4" />
-                </button>
+          <motion.section variants={ITEM_VARIANTS} className="space-y-2.5">
+            <div className="flex items-center justify-between px-0.5 min-h-[28px]">
+              <h2 className="section-label">Routines</h2>
+              <div className="flex items-center gap-1.5">
+                {workouts.length > 0 && isEditMode && activeRoutine && (
+                  <Tooltip label="Delete routine" align="right">
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteWorkout(activeRoutine.id, activeRoutine.name)}
+                      className="h-7 px-2.5 text-xs font-medium text-[#e04848] hover:text-[#f05252] bg-red-950/25 hover:bg-red-950/45 border border-red-900/45 hover:border-red-800/65 rounded-lg transition-all duration-150 inline-flex items-center gap-1 cursor-pointer active:scale-[0.98]"
+                      aria-label={`Delete ${activeRoutine.name} routine`}
+                    >
+                      <Trash2 className="h-3 w-3" aria-hidden="true" />
+                      <span>Delete</span>
+                    </button>
+                  </Tooltip>
+                )}
+
+                {workouts.length > 0 && (
+                  <Tooltip label={isEditMode ? "Finish editing" : "Reorder or delete"} align="right">
+                    <button
+                      type="button"
+                      onClick={() => setIsEditMode((prev) => !prev)}
+                      className={cn(
+                        "h-7 px-2.5 rounded-lg text-xs font-medium border transition-all duration-150 cursor-pointer active:scale-95 flex items-center justify-center",
+                        isEditMode
+                          ? "bg-emerald-950/45 text-emerald-400 hover:bg-emerald-950/65 border-emerald-900/55"
+                          : "border-transparent text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.06]"
+                      )}
+                    >
+                      {isEditMode ? "Done" : "Edit"}
+                    </button>
+                  </Tooltip>
+                )}
+
+                <Tooltip label="New routine" align="right">
+                  <button
+                    type="button"
+                    onClick={() => setIsAddWorkoutOpen(true)}
+                    className="h-7 w-7 rounded-lg text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.06] transition-all duration-150 cursor-pointer flex items-center justify-center active:scale-95"
+                    aria-label="New Routine"
+                  >
+                    <Plus className="h-4 w-4" />
+                  </button>
+                </Tooltip>
               </div>
             </div>
 
-            <RoutinesList
-              workouts={workouts}
-              workoutDays={workoutDays}
-              expandedWorkouts={expandedWorkouts}
-              expandedDays={expandedDays}
-              isEditMode={isEditMode}
-              onToggleWorkout={toggleWorkoutExpanded}
-              onToggleDay={toggleDayExpanded}
-              onDeleteWorkout={handleDeleteWorkout}
-              onOpenAddWorkout={() => setIsAddWorkoutOpen(true)}
-              onOpenAddExercise={(workoutId, dayId) => setPendingExerciseOpen({ workoutId, dayId })}
-              onMoveExerciseUp={(dayId, index) => moveExercise(dayId, index, -1)}
-              onMoveExerciseDown={(dayId, index) => moveExercise(dayId, index, 1)}
-              onDeleteExercise={(workoutId, dayId, id, name) =>
-                setExerciseToDelete({ workoutId, dayId, id, name })
-              }
-            />
+            {isLoading ? (
+              <div className="h-44 rounded-2xl border border-zinc-800/70 bg-zinc-900/40 animate-pulse" aria-label="Loading routines" />
+            ) : loadError ? (
+              <EmptyStateCard
+                icon={AlertTriangle}
+                variant="error"
+                title="Couldn't load routines"
+                description="Check your connection and try again."
+                actionLabel={onRetry ? "Retry" : undefined}
+                actionIcon={onRetry ? <RefreshCw className="h-3.5 w-3.5 text-zinc-300" /> : undefined}
+                onAction={onRetry}
+              />
+            ) : (
+              <RoutinesList
+                workouts={workouts}
+                workoutDays={workoutDays}
+                selectedWorkoutId={activeRoutineId}
+                selectedDaySlug={activeDaySlug}
+                isEditMode={isEditMode}
+                onSelectWorkout={(workoutId) => {
+                  haptic("light")
+                  setActiveRoutineId(workoutId)
+                }}
+                onSelectDay={(daySlug) => {
+                  haptic("light")
+                  setActiveDaySlug(daySlug)
+                }}
+                onOpenAddWorkout={() => setIsAddWorkoutOpen(true)}
+                onOpenAddExercise={(workoutId, dayId) => setPendingExerciseOpen({ workoutId, dayId })}
+                onMoveExerciseUp={(dayId, index) => moveExercise(dayId, index, -1)}
+                onMoveExerciseDown={(dayId, index) => moveExercise(dayId, index, 1)}
+                onDeleteExercise={(workoutId, dayId, id, name) =>
+                  setExerciseToDelete({ workoutId, dayId, id, name })
+                }
+              />
+            )}
           </motion.section>
 
-          <motion.section variants={ITEM_VARIANTS} className="space-y-3">
+          <motion.section variants={ITEM_VARIANTS} className="space-y-2.5">
             <div className="flex items-center justify-between px-0.5">
-              <h2 className="text-base font-extrabold text-zinc-100 tracking-tight">Account</h2>
+              <h2 className="section-label">Account</h2>
             </div>
 
             <AccountSettingsCard
+              isDemoMode={isDemoMode}
+              onExitDemo={onExitDemo}
               onViewGuide={() => {
                 haptic("light")
                 setShowOnboarding(true)
@@ -414,8 +456,9 @@ export function SettingsScreen({
         isOpen={isSignOutOpen}
         onClose={() => setIsSignOutOpen(false)}
         onConfirm={signOut}
+        intent="sign_out"
         dayColor="#EA4335"
-        message="Are you sure you want to sign out?"
+        message="Sign out of wrkout?"
       />
 
       <OnboardingGuide isOpen={showOnboarding} onClose={() => setShowOnboarding(false)} />
@@ -426,7 +469,7 @@ export function SettingsScreen({
         intent="delete"
         onConfirm={confirmDeleteLastWorkout}
         dayColor="#EA4335"
-        message="Are you sure you want to delete your last routine? All associated days and exercises will be removed."
+        message={`Delete "${pendingDeleteWorkout?.name || "this routine"}"? This is your last routine and will remove its days and exercises.`}
       />
 
       <DeletionConfirmationModal
@@ -445,7 +488,6 @@ export function SettingsScreen({
         itemName={exerciseToDelete?.name || ""}
       />
 
-      <div className="my-6" />
     </div>
   )
 }

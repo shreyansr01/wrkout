@@ -3,11 +3,11 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../lib/auth/auth-context';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { PasswordInput } from '@/components/ui/password-input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Loader2, Lock, CheckCircle2, User, Mail } from 'lucide-react';
+import { Loader2, CheckCircle2, User, Mail } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { createWorkoutWithDefaults } from '@/lib/supabase-data';
 import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
@@ -44,7 +44,7 @@ export function SignUpForm() {
 
     // Validate passwords match
     if (password !== confirmPassword) {
-      setError('Passwords do not match.');
+      setError("Passwords don't match.");
       return;
     }
 
@@ -86,7 +86,7 @@ export function SignUpForm() {
       
       router.push('/');
     } catch (err) {
-      setError('Something went wrong. Please try again.');
+      setError("Couldn't create account. Try again.");
     } finally {
       setIsLoading(false);
     }
@@ -102,7 +102,7 @@ export function SignUpForm() {
   return (
     <form onSubmit={handleSubmit} className="space-y-[18px] sm:space-y-5">
       {error && (
-        <Alert variant="destructive" className="animate-in slide-in-from-top-2 duration-300 border-leg-light/20 bg-leg-light/10 text-zinc-50">
+        <Alert variant="destructive" className="rounded-xl border border-red-900/50 bg-red-950/35 text-[#e04848] text-xs p-3">
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
@@ -120,7 +120,7 @@ export function SignUpForm() {
               onChange={(e) => setUsername(e.target.value)}
               required
               autoComplete="username"
-              placeholder="Choose a username"
+              placeholder="Username"
               className="h-10 w-full rounded-xl border border-zinc-800 bg-zinc-900/80 pl-9 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-600 focus:ring-1 focus:ring-zinc-600/50 transition-all"
               disabled={isLoading}
             />
@@ -132,7 +132,7 @@ export function SignUpForm() {
 
         <div className="space-y-1.5">
           <Label htmlFor="recoveryEmail" className="text-xs font-semibold text-zinc-300">
-            Recovery Email
+            Recovery email
           </Label>
           <div className="relative w-full group">
             <Input
@@ -149,8 +149,8 @@ export function SignUpForm() {
               <Mail className="h-4 w-4 ml-3 text-zinc-500 group-focus-within:text-zinc-300 transition-colors duration-200" />
             </div>
           </div>
-          <p className="text-[10px] text-zinc-500 leading-4">
-            Used for password recovery.
+          <p className="text-[11px] text-zinc-500 leading-4">
+            Optional, for password resets.
           </p>
         </div>
 
@@ -158,23 +158,16 @@ export function SignUpForm() {
           <Label htmlFor="password" className="text-xs font-semibold text-zinc-300">
             Password <span className="text-red-400">*</span>
           </Label>
-          <div className="relative w-full group">
-            <Input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              autoComplete="new-password"
-              placeholder="••••••••"
-              className="h-10 w-full rounded-xl border border-zinc-800 bg-zinc-900/80 pl-9 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-600 focus:ring-1 focus:ring-zinc-600/50 transition-all"
-              disabled={isLoading}
-            />
-            <div className="absolute left-0 top-0 h-full flex items-center pointer-events-none">
-              <Lock className="h-4 w-4 ml-3 text-zinc-500 group-focus-within:text-zinc-300 transition-colors duration-200" />
-            </div>
-          </div>
-          <div className="mt-2 grid grid-cols-1 gap-1">
+          <PasswordInput
+            id="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            autoComplete="new-password"
+            placeholder="••••••••"
+            disabled={isLoading}
+          />
+          <div className="mt-2 grid grid-cols-1 xs:grid-cols-2 gap-x-3 gap-y-1.5">
             {passwordRequirements.map((req, index) => (
               <div
                 key={index}
@@ -185,11 +178,11 @@ export function SignUpForm() {
               >
                 <CheckCircle2
                   className={cn(
-                    "mr-1.5 h-3.5 w-3.5 transition-colors duration-200",
+                    "mr-1.5 h-3.5 w-3.5 flex-shrink-0 transition-colors duration-200",
                     req.met ? "text-emerald-400" : "text-zinc-600"
                   )}
                 />
-                {req.label}
+                <span className="truncate">{req.label}</span>
               </div>
             ))}
           </div>
@@ -197,30 +190,21 @@ export function SignUpForm() {
 
         <div className="space-y-1.5">
           <Label htmlFor="confirmPassword" className="text-xs font-semibold text-zinc-300">
-            Confirm Password <span className="text-red-400">*</span>
+            Confirm password <span className="text-red-400">*</span>
           </Label>
-          <div className="relative w-full group">
-            <Input
-              id="confirmPassword"
-              type="password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              required
-              autoComplete="new-password"
-              placeholder="••••••••"
-              className={cn(
-                "h-10 w-full rounded-xl border border-zinc-800 bg-zinc-900/80 pl-9 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-600 focus:ring-1 focus:ring-zinc-600/50 transition-all",
-                password !== confirmPassword && confirmPassword && "border-red-500/40"
-              )}
-              disabled={isLoading}
-            />
-            <div className="absolute left-0 top-0 h-full flex items-center pointer-events-none">
-              <Lock className="h-4 w-4 ml-3 text-zinc-500 group-focus-within:text-zinc-300 transition-colors duration-200" />
-            </div>
-          </div>
+          <PasswordInput
+            id="confirmPassword"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+            required
+            autoComplete="new-password"
+            placeholder="••••••••"
+            hasError={Boolean(password !== confirmPassword && confirmPassword)}
+            disabled={isLoading}
+          />
           {password !== confirmPassword && confirmPassword && (
-            <p className="text-xs text-red-400 mt-1">
-              Passwords do not match.
+            <p className="text-xs text-[#e04848] mt-1">
+              Passwords don&apos;t match.
             </p>
           )}
         </div>
@@ -228,15 +212,12 @@ export function SignUpForm() {
 
       <button
         type="submit"
-        className={cn(
-          "h-10 w-full rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-semibold text-xs transition-all active:scale-[0.98] shadow-sm border-none flex items-center justify-center cursor-pointer mt-3",
-          "disabled:opacity-35 disabled:cursor-not-allowed disabled:pointer-events-none"
-        )}
+        className="btn-primary h-10 w-full rounded-xl mt-3"
         disabled={isLoading}
       >
         {isLoading ? (
           <>
-            <Loader2 className="mr-2 h-4 w-4 animate-spin text-zinc-950" />
+            <Loader2 className="mr-2 h-4 w-4 animate-spin text-zinc-200" />
             Creating account...
           </>
         ) : (

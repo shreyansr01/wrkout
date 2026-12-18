@@ -46,17 +46,17 @@ export function AddExerciseDialog({
       <DialogContent
         hideCloseButton
         centerMobile
-        className="w-[90%] max-w-[320px] overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950/95 p-6 shadow-[0_24px_64px_rgba(0,0,0,0.85)] backdrop-blur-2xl outline-none select-none mx-auto flex flex-col items-center"
+        className="w-[90%] max-w-[340px] overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950/95 p-5 sm:p-6 shadow-[0_24px_64px_rgba(0,0,0,0.85)] backdrop-blur-2xl outline-none select-none mx-auto flex flex-col items-center"
       >
         <DialogHeader className="w-full flex flex-col items-center space-y-0 text-center">
           <div className="mx-auto mb-3.5 flex h-10 w-10 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900/80 text-zinc-300 shadow-sm">
-            <Dumbbell className="h-5 w-5" strokeWidth={2} />
+            <Dumbbell className="h-5 w-5" strokeWidth={1.9} />
           </div>
-          <DialogTitle className="text-base font-bold tracking-tight text-white text-center w-full">
-            New Exercise
+          <DialogTitle className="text-[17px] font-semibold tracking-[-0.02em] text-white text-center w-full">
+            Add exercise
           </DialogTitle>
-          <DialogDescription className="text-xs text-zinc-400 text-center w-full mt-1">
-            Search or enter a custom exercise name.
+          <DialogDescription className="text-[13px] text-zinc-400 text-center w-full mt-1 leading-relaxed">
+            Pick a suggestion or enter your own.
           </DialogDescription>
         </DialogHeader>
 
@@ -96,18 +96,21 @@ export function AddExerciseDialog({
                   setShowSuggestions(false);
                 }
               }}
-              placeholder="e.g. Incline Bench Press"
+              placeholder="Incline Bench Press"
               className="h-10 rounded-xl border-zinc-800 bg-zinc-900/60 px-3.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-700 focus:ring-1 focus:ring-zinc-700/50 w-full transition-colors"
               autoComplete="off"
               autoFocus
             />
-            <AnimatePresence>
+            <AnimatePresence initial={false}>
               {showSuggestions && exerciseName.trim().length > 0 && filteredExercises.length > 0 && (
                 <motion.div
                   initial={{ opacity: 0, height: 0 }}
                   animate={{ opacity: 1, height: "auto" }}
                   exit={{ opacity: 0, height: 0 }}
-                  transition={{ duration: 0.15 }}
+                  transition={{
+                    height: { duration: 0.22, ease: [0.32, 0.72, 0, 1] },
+                    opacity: { duration: 0.15, ease: "easeOut" },
+                  }}
                   className="overflow-hidden mt-2"
                 >
                   <div className="rounded-xl border border-zinc-800 bg-zinc-950/95 p-1 max-h-[130px] overflow-y-auto hide-scrollbar space-y-0.5 shadow-xl">
@@ -116,10 +119,10 @@ export function AddExerciseDialog({
                         key={ex.id || ex.name}
                         type="button"
                         className={cn(
-                          "w-full px-3 py-1.5 rounded-lg text-left text-xs font-medium transition-colors cursor-pointer",
+                          "w-full px-3 py-2 rounded-lg text-left text-[13px] font-medium transition-colors duration-150 cursor-pointer",
                           idx === highlightedIndex
                             ? "bg-zinc-800 text-white font-semibold"
-                            : "text-zinc-300 hover:bg-zinc-800/60 hover:text-white"
+                            : "text-zinc-300 hover:bg-white/[0.06] hover:text-white"
                         )}
                         onMouseDown={(e) => {
                           e.preventDefault();
@@ -147,7 +150,7 @@ export function AddExerciseDialog({
           <button
             type="button"
             onClick={() => onOpenChange(false)}
-            className="flex-1 h-10 rounded-xl border border-zinc-800 bg-zinc-900/80 hover:bg-zinc-800 text-xs font-semibold text-zinc-300 hover:text-white transition-all active:scale-[0.98] shadow-none cursor-pointer"
+            className="btn-secondary flex-1 h-10 rounded-xl"
           >
             Cancel
           </button>
@@ -155,7 +158,7 @@ export function AddExerciseDialog({
             type="button"
             onClick={onAddExercise}
             disabled={!exerciseName.trim() || !selectedWorkoutId || !selectedDayId || isCreatingExercise}
-            className="flex-1 h-10 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-semibold px-3 text-xs transition-all active:scale-[0.98] disabled:opacity-25 disabled:pointer-events-none shadow-sm cursor-pointer border-none"
+            className="btn-primary flex-1 h-10 rounded-xl px-3 disabled:opacity-25"
           >
             {isCreatingExercise ? "Adding..." : "Add"}
           </button>

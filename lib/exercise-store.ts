@@ -1,7 +1,7 @@
 import { create } from "zustand"
 import { persist } from "zustand/middleware"
 
-interface ExerciseValues {
+export interface ExerciseValues {
   weight: number
   reps: number
   sets: number
@@ -10,14 +10,7 @@ interface ExerciseValues {
 interface ExerciseStore {
   lastUsedValues: Record<string, ExerciseValues>
   setLastUsedValues: (exerciseId: string, values: ExerciseValues) => void
-  getLastUsedValues: (exerciseId: string) => ExerciseValues
-}
-
-// Default values for new exercises
-const DEFAULT_VALUES: ExerciseValues = {
-  weight: 20,
-  reps: 8,
-  sets: 3,
+  getLastUsedValues: (exerciseId: string) => ExerciseValues | null
 }
 
 export const useExerciseStore = create<ExerciseStore>()(
@@ -35,7 +28,7 @@ export const useExerciseStore = create<ExerciseStore>()(
       },
       getLastUsedValues: (exerciseId) => {
         const state = get()
-        return state.lastUsedValues[exerciseId] || DEFAULT_VALUES
+        return state.lastUsedValues[exerciseId] ?? null
       },
     }),
     {

@@ -20,58 +20,64 @@ export function AddWorkoutDialog({
   onWorkoutNameChange,
   onAddWorkout,
 }: AddWorkoutDialogProps) {
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!workoutName.trim()) return;
+    onAddWorkout();
+  };
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         hideCloseButton
         centerMobile
-        className="w-[90%] max-w-[320px] overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950/95 p-6 shadow-[0_24px_64px_rgba(0,0,0,0.85)] backdrop-blur-2xl outline-none select-none mx-auto flex flex-col items-center"
+        className="w-[90%] max-w-[340px] overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950/95 p-5 sm:p-6 shadow-[0_24px_64px_rgba(0,0,0,0.85)] backdrop-blur-2xl outline-none select-none mx-auto flex flex-col items-center"
       >
         <DialogHeader className="w-full flex flex-col items-center space-y-0 text-center">
           <div className="mx-auto mb-3.5 flex h-10 w-10 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900/80 text-zinc-300 shadow-sm">
-            <Plus className="h-5 w-5" strokeWidth={2.2} />
+            <Plus className="h-5 w-5" strokeWidth={2} />
           </div>
-          <DialogTitle className="text-base font-bold tracking-tight text-white text-center w-full">
-            New Routine
+          <DialogTitle className="text-[17px] font-semibold tracking-[-0.02em] text-white text-center w-full">
+            New routine
           </DialogTitle>
-          <DialogDescription className="text-xs text-zinc-400 text-center w-full mt-1">
-            Name your routine to get started.
+          <DialogDescription className="text-[13px] text-zinc-400 text-center w-full mt-1 leading-relaxed">
+            Give your split a name.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="w-full my-4">
-          <Label htmlFor="workout-name" className="sr-only">
-            Routine Name
-          </Label>
-          <Input
-            id="workout-name"
-            aria-label="Routine name"
-            value={workoutName}
-            onChange={(e) => onWorkoutNameChange(e.target.value)}
-            placeholder="e.g. Summer Cut, Bulking..."
-            className="h-10 rounded-xl border-zinc-800 bg-zinc-900/60 px-3.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-700 focus:ring-1 focus:ring-zinc-700/50 w-full transition-colors"
-            autoFocus
-          />
-        </div>
+        <form onSubmit={handleSubmit} className="w-full mt-4 space-y-4">
+          <div>
+            <Label htmlFor="workout-name" className="sr-only">
+              Routine name
+            </Label>
+            <Input
+              id="workout-name"
+              aria-label="Routine name"
+              value={workoutName}
+              onChange={(e) => onWorkoutNameChange(e.target.value)}
+              placeholder="PPL Split, Upper Lower..."
+              className="h-10 rounded-xl border-zinc-800 bg-zinc-900/60 px-3.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-600 focus:ring-1 focus:ring-zinc-600/50 w-full transition-colors"
+              autoFocus
+            />
+          </div>
 
-        {/* Buttons Row */}
-        <div className="flex flex-row justify-between gap-2.5 w-full">
-          <button
-            type="button"
-            onClick={() => onOpenChange(false)}
-            className="flex-1 h-10 rounded-xl border border-zinc-800 bg-zinc-900/80 hover:bg-zinc-800 text-xs font-semibold text-zinc-300 hover:text-white transition-all active:scale-[0.98] shadow-none cursor-pointer"
-          >
-            Cancel
-          </button>
-          <button
-            type="button"
-            onClick={onAddWorkout}
-            disabled={!workoutName.trim()}
-            className="flex-1 h-10 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-semibold px-3 text-xs transition-all active:scale-[0.98] disabled:opacity-25 disabled:pointer-events-none shadow-sm cursor-pointer border-none"
-          >
-            Create
-          </button>
-        </div>
+          <div className="flex flex-row justify-between gap-2.5 w-full">
+            <button
+              type="button"
+              onClick={() => onOpenChange(false)}
+              className="btn-secondary flex-1 h-10 rounded-xl"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={!workoutName.trim()}
+              className="btn-primary flex-1 h-10 rounded-xl px-3 disabled:opacity-25"
+            >
+              Create
+            </button>
+          </div>
+        </form>
       </DialogContent>
     </Dialog>
   );

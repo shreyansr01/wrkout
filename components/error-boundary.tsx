@@ -2,7 +2,7 @@
 
 import { Component, ReactNode } from 'react'
 import { AlertTriangle, RefreshCw } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { EmptyStateCard } from '@/components/ui/empty-state-card'
 
 interface ErrorBoundaryProps {
     children: ReactNode
@@ -55,38 +55,24 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
             }
 
             return (
-                <div className="flex flex-col items-center justify-center min-h-[300px] p-6 text-center">
-                    <div className="flex items-center justify-center w-16 h-16 mb-4 rounded-full bg-destructive/10">
-                        <AlertTriangle className="w-8 h-8 text-destructive" />
-                    </div>
-                    <h2 className="text-xl font-semibold text-foreground mb-2">
-                        Something went wrong
-                    </h2>
-                    <p className="text-sm text-muted-foreground mb-6 max-w-md">
-                        An unexpected error occurred. Please try again or refresh the page.
-                    </p>
-                    <div className="flex gap-3">
-                        <Button
-                            variant="outline"
-                            onClick={this.handleRetry}
-                            className="gap-2"
-                        >
-                            <RefreshCw className="w-4 h-4" />
-                            Try Again
-                        </Button>
-                        <Button
-                            onClick={this.handleRefresh}
-                            className="bg-primary text-primary-foreground"
-                        >
-                            Refresh Page
-                        </Button>
-                    </div>
+                <div className="space-y-4">
+                    <EmptyStateCard
+                        icon={AlertTriangle}
+                        variant="error"
+                        title="Something broke"
+                        description="Try again, or reload the page."
+                        actionLabel="Try again"
+                        actionIcon={<RefreshCw className="w-3.5 h-3.5 text-zinc-300" />}
+                        onAction={this.handleRetry}
+                        secondaryActionLabel="Reload"
+                        onSecondaryAction={this.handleRefresh}
+                    />
                     {process.env.NODE_ENV === 'development' && this.state.error && (
-                        <details className="mt-6 p-4 rounded-lg bg-muted/50 text-left w-full max-w-lg">
-                            <summary className="text-sm font-medium cursor-pointer text-muted-foreground">
+                        <details className="p-4 rounded-xl border border-zinc-800/80 bg-zinc-900/50 text-left w-full">
+                            <summary className="text-xs font-medium cursor-pointer text-zinc-400">
                                 Error Details (Development Only)
                             </summary>
-                            <pre className="mt-2 text-xs text-destructive overflow-auto whitespace-pre-wrap">
+                            <pre className="mt-2 text-xs text-red-400 overflow-auto whitespace-pre-wrap">
                                 {this.state.error.toString()}
                                 {this.state.errorInfo?.componentStack}
                             </pre>

@@ -10,7 +10,7 @@ import {
   ToastViewport,
 } from "@/components/ui/toast"
 
-import { Check, Trash2 } from "lucide-react"
+import { AlertCircle, Check, Trash2 } from "lucide-react"
 
 export function Toaster() {
   const { toasts, dismiss } = useToast()
@@ -38,21 +38,24 @@ export function Toaster() {
     <ToastProvider>
       {toasts.map(function ({ id, title, description, action, variant, ...props }) {
         const isDestructive = variant === "destructive"
+        const isError = variant === "error"
         const hasAction = Boolean(action)
         return (
           <Toast
             key={id}
             variant={variant}
-            className={hasAction ? "w-[92vw] max-w-[390px]" : "w-auto max-w-[calc(100vw-2rem)]"}
+            className={hasAction ? "w-[calc(100vw-2rem)] max-w-[378px]" : "w-auto max-w-[calc(100vw-2rem)]"}
             {...props}
           >
             {/* Left Status Badge for Perfect Symmetry */}
-            <div className={`flex items-center justify-center h-7 w-7 rounded-xl flex-shrink-0 ${
-              isDestructive
-                ? "bg-red-500/15 border border-red-500/20 text-red-400"
-                : "bg-emerald-500/15 border border-emerald-500/20 text-emerald-400"
+            <div className={`flex items-center justify-center h-8 w-8 rounded-xl flex-shrink-0 ${
+              isDestructive || isError
+                ? "bg-red-950/50 border border-red-900/50 text-[#e04848]"
+                : "bg-emerald-950/50 border border-emerald-900/55 text-emerald-400"
             }`}>
-              {isDestructive ? (
+              {isError ? (
+                <AlertCircle className="h-3.5 w-3.5" strokeWidth={2.2} />
+              ) : isDestructive ? (
                 <Trash2 className="h-3.5 w-3.5" strokeWidth={2.2} />
               ) : (
                 <Check className="h-3.5 w-3.5" strokeWidth={2.5} />

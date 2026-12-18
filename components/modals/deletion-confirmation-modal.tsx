@@ -21,13 +21,13 @@ export function DeletionConfirmationModal({
   const getHeading = () => {
     switch (itemType) {
       case 'workout':
-        return 'Delete Routine'
+        return 'Delete routine'
       case 'day':
-        return 'Delete Day'
+        return 'Delete day'
       case 'exercise':
-        return 'Delete Exercise'
+        return 'Remove exercise'
       default:
-        return 'Delete Item'
+        return 'Delete item'
     }
   }
 
@@ -36,25 +36,25 @@ export function DeletionConfirmationModal({
       case 'workout':
         return (
           <>
-            Are you sure you want to delete <span className="font-extrabold text-zinc-100">&quot;{itemName}&quot;</span>? All associated days and exercises will be removed.
+            Delete <span className="font-semibold text-zinc-100">&quot;{itemName}&quot;</span>? This removes its days and exercises.
           </>
         )
       case 'day':
         return (
           <>
-            Are you sure you want to delete <span className="font-extrabold text-zinc-100">&quot;{itemName}&quot;</span>? Its exercises will be removed.
+            Delete <span className="font-semibold text-zinc-100">&quot;{itemName}&quot;</span>? Its exercises will be removed.
           </>
         )
       case 'exercise':
         return (
           <>
-            Are you sure you want to delete <span className="font-extrabold text-zinc-100">&quot;{itemName}&quot;</span>?
+            Remove <span className="font-semibold text-zinc-100">&quot;{itemName}&quot;</span> from this day?
           </>
         )
       default:
         return (
           <>
-            Are you sure you want to delete <span className="font-extrabold text-zinc-100">&quot;{itemName}&quot;</span>?
+            Delete <span className="font-semibold text-zinc-100">&quot;{itemName}&quot;</span>?
           </>
         )
     }
@@ -62,20 +62,20 @@ export function DeletionConfirmationModal({
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent 
+      <DialogContent
         hideCloseButton
         centerMobile={true}
-        className="w-[90%] max-w-[320px] overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950/95 p-6 shadow-[0_24px_64px_rgba(0,0,0,0.85)] backdrop-blur-2xl outline-none select-none mx-auto flex flex-col items-center relative"
+        className="w-[90%] max-w-[340px] overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950/95 p-5 sm:p-6 shadow-[0_24px_64px_rgba(0,0,0,0.85)] backdrop-blur-2xl outline-none select-none mx-auto flex flex-col items-center relative"
       >
         <DialogHeader className="w-full flex flex-col items-center space-y-0 text-center">
-          {/* Ambient Red Icon Box */}
-          <div className="mx-auto mb-3.5 flex h-10 w-10 items-center justify-center rounded-xl border border-red-500/25 bg-red-500/10 shadow-sm">
-            <AlertTriangle className="h-5 w-5 text-red-500" strokeWidth={2} aria-hidden="true" />
+          {/* Ambient Crimson Icon Box */}
+          <div className="mx-auto mb-3.5 flex h-10 w-10 items-center justify-center rounded-xl border border-red-900/50 bg-red-950/40 shadow-sm">
+            <AlertTriangle className="h-5 w-5 text-[#e04848]" strokeWidth={2} aria-hidden="true" />
           </div>
-          <DialogTitle className="text-base font-bold tracking-tight text-white text-center w-full">
+          <DialogTitle className="text-[17px] font-semibold tracking-[-0.02em] text-white text-center w-full">
             {getHeading()}
           </DialogTitle>
-          <DialogDescription className="text-xs text-zinc-400 text-center w-full mt-1.5 leading-relaxed px-1">
+          <DialogDescription className="text-[13px] text-zinc-400 text-center w-full mt-1.5 leading-relaxed px-1">
             {getMessage()}
           </DialogDescription>
         </DialogHeader>
@@ -85,7 +85,7 @@ export function DeletionConfirmationModal({
           <button
             type="button"
             onClick={onClose}
-            className="flex-1 h-10 rounded-xl border border-zinc-800 bg-zinc-900/80 hover:bg-zinc-800 text-xs font-semibold text-zinc-300 hover:text-white transition-all active:scale-[0.98] shadow-none cursor-pointer"
+            className="btn-secondary flex-1 h-10 rounded-xl"
             aria-label="Cancel deletion"
           >
             Cancel
@@ -96,7 +96,7 @@ export function DeletionConfirmationModal({
               onConfirm()
               onClose()
             }}
-            className="flex-1 h-10 rounded-xl bg-red-600 hover:bg-red-500 active:bg-red-700 px-3 text-xs font-semibold text-white transition-all active:scale-[0.98] shadow-sm border-none cursor-pointer"
+            className="flex-1 h-10 rounded-xl bg-[#c92a2a] hover:bg-[#dc2626] active:bg-[#b91c1c] px-3 text-xs font-semibold text-white transition-all duration-150 active:scale-[0.98] shadow-sm border-none cursor-pointer"
             aria-label={`Confirm ${itemType} deletion`}
           >
             Delete

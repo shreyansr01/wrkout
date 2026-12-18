@@ -61,7 +61,7 @@ export async function POST(request: NextRequest) {
     const normalizedUsername = username.trim().toLowerCase();
 
     if (!EMAIL_PATTERN.test(normalizedEmail)) {
-      return NextResponse.json({ error: 'Please enter a valid email address' }, { status: 400 });
+      return NextResponse.json({ error: 'Enter a valid email.' }, { status: 400 });
     }
 
     const supabase = createServiceRoleClient();
@@ -70,16 +70,16 @@ export async function POST(request: NextRequest) {
     if (normalizedUsername) {
       const user = await findUserByUsername(supabase, normalizedUsername);
       if (!user) {
-        return NextResponse.json({ error: 'No account found with this username' }, { status: 404 });
+        return NextResponse.json({ error: 'No account with that username.' }, { status: 404 });
       }
 
       const registeredEmail = user.user_metadata?.recovery_email;
       if (!registeredEmail) {
-        return NextResponse.json({ error: 'No recovery email has been set for this account' }, { status: 400 });
+        return NextResponse.json({ error: 'No recovery email set for this account.' }, { status: 400 });
       }
 
       if (registeredEmail.trim().toLowerCase() !== normalizedEmail) {
-        return NextResponse.json({ error: 'The provided email does not match the recovery email' }, { status: 400 });
+        return NextResponse.json({ error: "That email doesn't match your recovery email." }, { status: 400 });
       }
     }
 
@@ -94,7 +94,7 @@ export async function POST(request: NextRequest) {
 
     if (recentCodes && recentCodes.length >= MAX_ATTEMPTS_PER_HOUR) {
       return NextResponse.json(
-        { error: 'Too many verification requests. Please try again later.' },
+        { error: 'Too many requests. Try again later.' },
         { status: 429 }
       );
     }
@@ -116,7 +116,7 @@ export async function POST(request: NextRequest) {
     if (insertError) {
       console.error('Error storing verification code:', insertError);
       return NextResponse.json(
-        { error: 'Failed to process request' },
+        { error: 'Could not send code. Try again.' },
         { status: 500 }
       );
     }
@@ -127,7 +127,7 @@ export async function POST(request: NextRequest) {
     });
 
     if (delivery.error) {
-      return NextResponse.json({ error: 'Failed to send verification code' }, { status: 502 });
+      return NextResponse.json({ error: 'Could not send code. Try again.' }, { status: 502 });
     }
 
     if (!delivery.configured) {
@@ -210,7 +210,7 @@ export async function GET(request: NextRequest) {
     }
 
     if (!records || records.length === 0) {
-      return NextResponse.json({ error: 'No verification code requested for this email.' }, { status: 400 });
+      return NextResponse.json({ error: 'No code requested for this email.' }, { status: 400 });
     }
 
     const record = records[0];
@@ -221,9 +221,9 @@ export async function GET(request: NextRequest) {
     // 1. Check if the code has already been marked as used / expired
     if (record.used_at !== null) {
       if (hasAttemptsColumn && attempts >= 5) {
-        return NextResponse.json({ error: 'Too many failed attempts. Please request a new code.' }, { status: 400 });
+        return NextResponse.json({ error: 'Too many wrong attempts. Request a new code.' }, { status: 400 });
       }
-      return NextResponse.json({ error: 'This verification code has already been used. Please request a new code.' }, { status: 400 });
+      return NextResponse.json({ error: 'Code already used. Request a new one.' }, { status: 400 });
     }
 
     // 2. Check if expires_at has passed
@@ -233,7 +233,7 @@ export async function GET(request: NextRequest) {
         .from('verification_codes')
         .update({ used_at: now.toISOString() })
         .eq('id', record.id);
-      return NextResponse.json({ error: 'Verification code has expired. Please request a new one.' }, { status: 400 });
+      return NextResponse.json({ error: 'Code expired. Request a new one.' }, { status: 400 });
     }
 
     // 3. Check if attempts already reached safety limit
@@ -243,7 +243,7 @@ export async function GET(request: NextRequest) {
         .from('verification_codes')
         .update({ used_at: now.toISOString() })
         .eq('id', record.id);
-      return NextResponse.json({ error: 'Too many failed attempts. Please request a new code.' }, { status: 400 });
+      return NextResponse.json({ error: 'Too many wrong attempts. Request a new code.' }, { status: 400 });
     }
 
     // Increment attempts
@@ -262,7 +262,7 @@ export async function GET(request: NextRequest) {
             used_at: now.toISOString()
           })
           .eq('id', record.id);
-        return NextResponse.json({ error: 'Too many failed attempts. Please request a new code.' }, { status: 400 });
+        return NextResponse.json({ error: 'Too many wrong attempts. Request a new code.' }, { status: 400 });
       } else {
         if (hasAttemptsColumn) {
           await supabase
@@ -270,7 +270,7 @@ export async function GET(request: NextRequest) {
             .update({ attempts: newAttempts })
             .eq('id', record.id);
         }
-        return NextResponse.json({ error: 'Invalid verification code' }, { status: 400 });
+        return NextResponse.json({ error: 'Incorrect code.' }, { status: 400 });
       }
     }
 

@@ -36,7 +36,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             window.location.href = '/auth/signin';
           } else {
             // Session was lost unexpectedly
-            window.location.href = '/auth/signin?message=' + encodeURIComponent('Session expired, please sign in again.');
+            window.location.href = '/auth/signin?message=' + encodeURIComponent('Session expired. Sign in again.');
           }
         }
       } catch (error) {

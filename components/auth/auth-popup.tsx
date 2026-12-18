@@ -57,14 +57,14 @@ export function AuthPopup() {
             Sign in to wrkout
           </DialogTitle>
           <DialogDescription className="text-xs text-zinc-400 text-center w-full mt-1.5 leading-relaxed">
-            Stay in sync across all your devices.
+            Sync your routines across devices.
           </DialogDescription>
         </DialogHeader>
         <div className="mt-6 flex flex-col gap-2.5 w-full">
           <button
             type="button"
             onClick={handleSignIn}
-            className="w-full h-10 rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 text-xs font-semibold transition-all active:scale-[0.98] shadow-sm border-none cursor-pointer flex items-center justify-center"
+            className="btn-primary w-full h-10 rounded-xl"
           >
             Sign in
           </button>

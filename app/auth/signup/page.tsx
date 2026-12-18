@@ -6,7 +6,7 @@ export default function SignUpPage() {
   return (
     <AuthLayout
       title="Create account"
-      subtitle="Sign up to start tracking."
+      subtitle="Start tracking your workouts."
       footerText="Already have an account?"
       footerLink="/auth/signin"
       footerLinkText="Sign in"

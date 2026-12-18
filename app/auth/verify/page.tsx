@@ -5,7 +5,6 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { supabase } from '@/lib/supabase';
 import { AuthLayout } from '@/components/auth/auth-layout';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
 
 function VerifyEmailHandler() {
@@ -40,7 +39,7 @@ function VerifyEmailHandler() {
         }
       } catch (error) {
         setStatus('error');
-        setMessage('Could not verify this link. Try again.');
+        setMessage('Verification failed. Try again.');
       }
     };
 
@@ -61,13 +60,13 @@ function VerifyEmailHandler() {
       )}
 
       {status === 'success' && (
-        <Alert className="border-white/10 bg-white/5 text-zinc-100">
+        <Alert className="rounded-xl border border-emerald-900/55 bg-emerald-950/45 text-emerald-300 text-xs p-3">
           <AlertDescription>{message}</AlertDescription>
         </Alert>
       )}
 
       {status === 'error' && (
-        <Alert variant="destructive" className="border-leg-light/20 bg-leg-light/10 text-zinc-50">
+        <Alert variant="destructive" className="rounded-xl border border-red-900/50 bg-red-950/35 text-[#e04848] text-xs p-3">
           <AlertDescription>{message}</AlertDescription>
         </Alert>
       )}
@@ -76,7 +75,7 @@ function VerifyEmailHandler() {
         <button
           type="button"
           onClick={handleSignIn}
-          className="h-10 w-full rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-semibold text-xs shadow-sm transition-all active:scale-[0.98] border-none cursor-pointer flex items-center justify-center"
+          className="btn-primary h-10 w-full rounded-xl"
         >
           Sign in
         </button>
@@ -89,7 +88,7 @@ export default function VerifyPage() {
   return (
     <AuthLayout
       title="Verify email"
-      subtitle="Confirming your link."
+      subtitle="Checking your link..."
       footerText=""
       footerLink=""
       footerLinkText=""

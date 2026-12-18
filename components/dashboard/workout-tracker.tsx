@@ -1,6 +1,7 @@
 "use client"
 
 import { useState, useEffect, useCallback, useMemo } from "react"
+import Link from "next/link"
 import { Tabs, TabsContent } from "@/components/ui/tabs"
 import { WorkoutScreen } from "@/components/screens/workout-screen"
 import { ProgressScreen } from "@/components/screens/progress-screen"
@@ -18,37 +19,52 @@ import {
   deleteWorkout,
   updateWorkoutDayExercises,
 } from "@/lib/supabase-data"
-import { initAudioSystem } from "@/lib/audio-utils"
 import type { WorkoutLog, WorkoutExercise, AppData } from "@/lib/types"
 import { useAuth } from '@/lib/auth'
 import { OnboardingGuide } from "@/components/onboarding/onboarding-guide"
 import { ErrorBoundary } from "@/components/error-boundary"
+import { createDemoData } from "@/lib/demo-data"
 import { v4 as uuidv4 } from 'uuid'
 import { createClientComponentClient } from '@supabase/auth-helpers-nextjs'
 
-export function WorkoutTracker() {
+interface WorkoutTrackerProps {
+  isDemoMode?: boolean
+  onExitDemo?: () => void
+}
+
+export function WorkoutTracker({ isDemoMode = false, onExitDemo }: WorkoutTrackerProps) {
   const [activeTab, setActiveTab] = useState("workout")
+  const [settingsTarget, setSettingsTarget] = useState<{ workoutId?: string; daySlug?: string } | null>(null)
   const [appData, setAppData] = useState<AppData>({
     workouts: [],
     workoutDays: [],
     lastSyncTime: null,
   })
   const [workoutLogs, setWorkoutLogs] = useState<WorkoutLog[]>([])
+  const [isDataLoading, setIsDataLoading] = useState(!isDemoMode)
+  const [loadError, setLoadError] = useState<string | null>(null)
+  const [retryToken, setRetryToken] = useState(0)
   const [showOnboarding, setShowOnboarding] = useState(false)
   const { toast } = useToast()
   const { user } = useAuth()
   const supabase = useMemo(() => createClientComponentClient(), [])
 
-  // Initialize audio system on mount
+  // Load user data or demo sample data
   useEffect(() => {
-    initAudioSystem()
-  }, [])
+    if (isDemoMode && !user) {
+      const demo = createDemoData()
+      setAppData({ workouts: demo.workouts, workoutDays: demo.workoutDays })
+      setWorkoutLogs(demo.logs)
+      setIsDataLoading(false)
+      setLoadError(null)
+      return
+    }
 
-  // Load user data for logged-in users
-  useEffect(() => {
     let isMounted = true
     const initializeApp = async () => {
       if (!user) return
+      setIsDataLoading(true)
+      setLoadError(null)
       try {
         const [workouts, workoutDaysData, logs] = await Promise.all([
           loadUserWorkouts(supabase, user.id),
@@ -69,21 +85,29 @@ export function WorkoutTracker() {
         }
       } catch (err) {
         console.error('Error initializing app data:', err)
+        if (isMounted) {
+          setLoadError('Failed to load workouts.')
+        }
+      } finally {
+        if (isMounted) {
+          setIsDataLoading(false)
+        }
       }
     }
     initializeApp()
     return () => {
       isMounted = false
     }
-  }, [user, supabase])
+  }, [user, supabase, isDemoMode, retryToken])
 
   const addWorkoutLog = useCallback(async (log: WorkoutLog) => {
-    if (!user?.id) return
+    const effectiveUserId = user?.id || (isDemoMode ? 'demo-user' : null)
+    if (!effectiveUserId) return
     const now = new Date().toISOString()
     const logToSave: WorkoutLog = {
       ...log,
       id: log.id || uuidv4(),
-      user_id: user.id,
+      user_id: effectiveUserId,
       workout_day_id: log.workout_day_id ?? null,
       created_at: log.created_at || now,
       updated_at: now,
@@ -102,26 +126,32 @@ export function WorkoutTracker() {
       return [logToSave, ...filtered]
     })
 
+    if (isDemoMode && !user?.id) return
+
     try {
-      await saveWorkoutLog(supabase, logToSave, user.id)
+      await saveWorkoutLog(supabase, logToSave, effectiveUserId)
     } catch (error) {
       console.error('Error logging workout:', error)
-      toast({ title: "Failed to log workout", description: String(error), variant: "destructive" })
+      toast({ variant: "error", title: "Couldn't save set", description: "Check your connection and try again." })
       setWorkoutLogs((prev) => prev.filter((l) => l.id !== logToSave.id))
     }
-  }, [user?.id, supabase, toast])
+  }, [user?.id, isDemoMode, supabase, toast])
 
-  const deleteWorkoutLog = useCallback(async (logId: string) => {
-    if (!user?.id) return
+  const deleteWorkoutLog = useCallback(async (logId: string): Promise<boolean> => {
+    const effectiveUserId = user?.id || (isDemoMode ? 'demo-user' : null)
+    if (!effectiveUserId) return false
 
     const logToDelete = workoutLogs.find((l) => l.id === logId)
     setWorkoutLogs((prev) => prev.filter((l) => l.id !== logId))
 
+    if (isDemoMode && !user?.id) return true
+
     try {
-      await deleteWorkoutLogById(supabase, logId, user.id)
+      await deleteWorkoutLogById(supabase, logId, effectiveUserId)
+      return true
     } catch (error) {
       console.error('Error deleting log:', error)
-      toast({ title: "Failed to delete log", description: String(error), variant: "destructive" })
+      toast({ variant: "error", title: "Couldn't remove log", description: "Check your connection and try again." })
       if (logToDelete) {
         setWorkoutLogs((prev) =>
           [...prev, logToDelete].sort(
@@ -129,11 +159,38 @@ export function WorkoutTracker() {
           )
         )
       }
+      return false
     }
-  }, [user?.id, supabase, toast, workoutLogs])
+  }, [user?.id, isDemoMode, supabase, toast, workoutLogs])
 
   const handleCreateWorkout = useCallback(async (name: string) => {
-    if (!user?.id || !name.trim()) return null
+    if (!name.trim()) return null
+    if (isDemoMode && !user?.id) {
+      const now = new Date().toISOString()
+      const workoutId = `demo-workout-${uuidv4()}`
+      const days = [
+        { id: `${workoutId}-push`, workout_id: workoutId, day_id: 'push', name: 'Push Day', exercises: [], created_at: now, updated_at: now },
+        { id: `${workoutId}-pull`, workout_id: workoutId, day_id: 'pull', name: 'Pull Day', exercises: [], created_at: now, updated_at: now },
+        { id: `${workoutId}-leg`, workout_id: workoutId, day_id: 'leg', name: 'Legs Day', exercises: [], created_at: now, updated_at: now },
+        { id: `${workoutId}-flex`, workout_id: workoutId, day_id: 'flex', name: 'Flex Day', exercises: [], created_at: now, updated_at: now },
+      ]
+      const workout = {
+        id: workoutId,
+        user_id: 'demo-user',
+        name: name.trim(),
+        days,
+        created_at: now,
+        updated_at: now,
+      }
+      setAppData((prev) => ({
+        ...prev,
+        workouts: [...prev.workouts, workout],
+        workoutDays: [...prev.workoutDays, ...days],
+      }))
+      return workout
+    }
+
+    if (!user?.id) return null
     const { workout, days } = await createWorkoutWithDefaults(supabase, user.id, name)
     setAppData((prev) => ({
       ...prev,
@@ -141,10 +198,10 @@ export function WorkoutTracker() {
       workoutDays: [...prev.workoutDays, ...days],
     }))
     return workout
-  }, [user?.id, supabase])
+  }, [user?.id, isDemoMode, supabase])
 
   const handleDeleteWorkout = useCallback(async (workoutId: string) => {
-    if (!user?.id) return
+    if (!user?.id && !isDemoMode) return
     const previousData = appData
 
     // Optimistically remove workout and its days together
@@ -154,17 +211,19 @@ export function WorkoutTracker() {
       workoutDays: prev.workoutDays.filter((d) => d.workout_id !== workoutId),
     }))
 
+    if (isDemoMode && !user?.id) return
+
     try {
-      await deleteWorkout(supabase, workoutId, user.id)
+      await deleteWorkout(supabase, workoutId, user!.id)
     } catch (error) {
       console.error('Error deleting workout:', error)
       setAppData(previousData)
       throw error
     }
-  }, [user?.id, supabase, appData])
+  }, [user, isDemoMode, supabase, appData])
 
   const handleUpdateDayExercises = useCallback(async (dayId: string, exercises: WorkoutExercise[]) => {
-    if (!user?.id) return
+    if (!user?.id && !isDemoMode) return
     const previousDays = appData.workoutDays
 
     setAppData((prev) => ({
@@ -174,6 +233,8 @@ export function WorkoutTracker() {
       ),
     }))
 
+    if (isDemoMode && !user?.id) return
+
     try {
       await updateWorkoutDayExercises(supabase, dayId, exercises)
     } catch (error) {
@@ -181,22 +242,42 @@ export function WorkoutTracker() {
       setAppData((prev) => ({ ...prev, workoutDays: previousDays }))
       throw error
     }
-  }, [user?.id, supabase, appData.workoutDays])
+  }, [user?.id, isDemoMode, supabase, appData.workoutDays])
 
   return (
     <div className="flex flex-col min-h-screen" style={{ WebkitOverflowScrolling: 'touch' }}>
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full flex flex-col min-h-0 flex-1">
-        <div className="flex-1 container max-w-4xl mx-auto px-4 pt-6 pb-24 md:py-8 md:pb-24" style={{ WebkitOverflowScrolling: 'touch' }}>
+        <div className="flex-1 w-full max-w-[410px] mx-auto px-4 pt-5 pb-28 md:pt-8 md:pb-28" style={{ WebkitOverflowScrolling: 'touch' }}>
+          {isDemoMode && (
+            <div className="mb-3 flex items-center justify-between gap-2 rounded-xl border border-zinc-800/80 bg-zinc-900/70 px-3 py-2 text-[11px] text-zinc-300 backdrop-blur-md">
+              <span className="truncate font-medium">
+                Demo mode <span className="text-zinc-500">(not saved)</span>
+              </span>
+              <Link
+                href="/auth/signin"
+                className="flex-shrink-0 font-semibold text-white hover:underline underline-offset-4"
+              >
+                Sign in
+              </Link>
+            </div>
+          )}
+
           <TabsContent value="workout" className="mt-0 p-0" id="workout-tab">
             <ErrorBoundary>
               <WorkoutScreen
                 workouts={appData.workouts}
                 workoutDays={appData.workoutDays}
+                isLoading={isDataLoading}
+                loadError={loadError}
+                onRetry={() => setRetryToken((t) => t + 1)}
                 onAddWorkoutLog={addWorkoutLog}
                 onCreateWorkout={handleCreateWorkout}
                 logs={workoutLogs}
                 onDeleteWorkoutLog={deleteWorkoutLog}
-                onNavigateToSettings={() => setActiveTab('settings')}
+                onNavigateToSettings={(workoutId, daySlug) => {
+                  setSettingsTarget({ workoutId, daySlug })
+                  setActiveTab('settings')
+                }}
               />
             </ErrorBoundary>
           </TabsContent>
@@ -206,6 +287,10 @@ export function WorkoutTracker() {
               <ProgressScreen
                 logs={workoutLogs}
                 workoutDays={appData.workoutDays}
+                isLoading={isDataLoading}
+                loadError={loadError}
+                onRetry={() => setRetryToken((t) => t + 1)}
+                onNavigateToTrain={() => setActiveTab('workout')}
               />
             </ErrorBoundary>
           </TabsContent>
@@ -215,6 +300,13 @@ export function WorkoutTracker() {
               <SettingsScreen
                 workouts={appData.workouts}
                 workoutDays={appData.workoutDays}
+                isLoading={isDataLoading}
+                loadError={loadError}
+                onRetry={() => setRetryToken((t) => t + 1)}
+                initialWorkoutId={settingsTarget?.workoutId}
+                initialDaySlug={settingsTarget?.daySlug}
+                isDemoMode={isDemoMode}
+                onExitDemo={onExitDemo}
                 onCreateWorkout={handleCreateWorkout}
                 onDeleteWorkout={handleDeleteWorkout}
                 onUpdateDayExercises={handleUpdateDayExercises}

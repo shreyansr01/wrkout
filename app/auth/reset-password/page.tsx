@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase";
 import { AuthLayout } from '@/components/auth/auth-layout';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
+import { PasswordInput } from '@/components/ui/password-input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Loader2, Lock, CheckCircle2 } from 'lucide-react';
+import { AlertTriangle, Loader2, CheckCircle2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { validatePassword } from '@/lib/auth/auth-utils';
 
@@ -74,7 +74,7 @@ export default function ResetPasswordPage() {
 
     // Validate passwords match
     if (password !== confirm) {
-      setError("Passwords do not match.");
+      setError("Passwords don't match.");
       return;
     }
 
@@ -111,23 +111,67 @@ export default function ResetPasswordPage() {
       >
         <div className="space-y-6 text-center">
           <div className="space-y-3.5 sm:space-y-4">
-            <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl border border-emerald-500/25 bg-emerald-500/10 text-emerald-400 shadow-sm">
+            <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl border border-emerald-900/55 bg-emerald-950/45 text-emerald-400 shadow-sm">
               <CheckCircle2 className="h-5 w-5" strokeWidth={2} />
             </div>
             <div className="space-y-1.5">
-              <h2 className="text-base font-bold tracking-tight text-white">All set</h2>
+              <h2 className="text-base font-bold tracking-tight text-white">Password updated</h2>
               <p className="text-xs text-zinc-400">
-                Redirecting to sign in...
+                Taking you to sign in...
               </p>
             </div>
           </div>
 
           <button
             onClick={() => router.push('/auth/signin')}
-            className="h-10 w-full rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-semibold text-xs shadow-sm transition-all active:scale-[0.98] border-none cursor-pointer flex items-center justify-center"
+            className="btn-primary h-10 w-full rounded-xl"
           >
             Sign in
           </button>
+        </div>
+      </AuthLayout>
+    );
+  }
+
+  if (checkingSession) {
+    return (
+      <AuthLayout
+        title="New password"
+        subtitle="Verifying your reset link."
+        footerText="Remember your password?"
+        footerLink="/auth/signin"
+        footerLinkText="Sign in"
+      >
+        <div className="flex items-center justify-center gap-3 rounded-xl border border-zinc-800/80 bg-zinc-950/60 px-4 py-4 text-xs text-zinc-300">
+          <Loader2 className="h-4 w-4 animate-spin text-zinc-400" />
+          <span>Verifying link...</span>
+        </div>
+      </AuthLayout>
+    );
+  }
+
+  if (!hasResetSession) {
+    return (
+      <AuthLayout
+        title="Link expired"
+        subtitle="This reset link is invalid or has expired."
+        footerText="Remember your password?"
+        footerLink="/auth/signin"
+        footerLinkText="Sign in"
+      >
+        <div className="space-y-5 text-center">
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl border border-red-900/50 bg-red-950/40 text-[#e04848] shadow-sm">
+            <AlertTriangle className="h-5 w-5" strokeWidth={2} />
+          </div>
+          <p className="text-xs text-zinc-400 leading-relaxed max-w-[260px] mx-auto">
+            {error || "This link has expired. Request a new one."}
+          </p>
+          <Link
+            href="/auth/forgot-password"
+            className="btn-primary h-10 w-full rounded-xl"
+          >
+            Request new link
+          </Link>
         </div>
       </AuthLayout>
     );
@@ -143,7 +187,7 @@ export default function ResetPasswordPage() {
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         {error && (
-          <Alert variant="destructive" className="rounded-xl border border-red-500/20 bg-red-500/10 text-red-300 text-xs p-3">
+          <Alert variant="destructive" className="rounded-xl border border-red-900/50 bg-red-950/35 text-[#e04848] text-xs p-3">
             <AlertDescription>{error}</AlertDescription>
           </Alert>
         )}
@@ -153,23 +197,16 @@ export default function ResetPasswordPage() {
             <Label htmlFor="password" className="text-xs font-semibold text-zinc-300">
               New password
             </Label>
-            <div className="relative w-full group">
-              <Input
-                id="password"
-                type="password"
-                value={password}
-                onChange={e => setPassword(e.target.value)}
-                required
-                autoComplete="new-password"
-                placeholder="••••••••"
-                className="h-10 w-full rounded-xl border border-zinc-800 bg-zinc-900/80 pl-9 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-600 focus:ring-1 focus:ring-zinc-600/50 transition-all"
-                disabled={loading}
-              />
-              <div className="absolute left-0 top-0 h-full flex items-center pointer-events-none">
-                <Lock className="h-4 w-4 ml-3 text-zinc-500 group-focus-within:text-zinc-300 transition-colors duration-200" />
-              </div>
-            </div>
-            <div className="mt-2 grid gap-1">
+            <PasswordInput
+              id="password"
+              value={password}
+              onChange={e => setPassword(e.target.value)}
+              required
+              autoComplete="new-password"
+              placeholder="••••••••"
+              disabled={loading}
+            />
+            <div className="mt-2 grid grid-cols-1 xs:grid-cols-2 gap-x-3 gap-y-1.5">
               {passwordRequirements.map((req, index) => (
                 <div
                   key={index}
@@ -180,11 +217,11 @@ export default function ResetPasswordPage() {
                 >
                   <CheckCircle2
                     className={cn(
-                      "mr-1.5 h-3.5 w-3.5 transition-colors duration-200",
+                      "mr-1.5 h-3.5 w-3.5 flex-shrink-0 transition-colors duration-200",
                       req.met ? "text-emerald-400" : "text-zinc-600"
                     )}
                   />
-                  {req.label}
+                  <span className="truncate">{req.label}</span>
                 </div>
               ))}
             </div>
@@ -192,30 +229,21 @@ export default function ResetPasswordPage() {
 
           <div className="space-y-1.5">
             <Label htmlFor="confirm" className="text-xs font-semibold text-zinc-300">
-              Confirm new password
+              Confirm password
             </Label>
-            <div className="relative w-full group">
-              <Input
-                id="confirm"
-                type="password"
-                value={confirm}
-                onChange={e => setConfirm(e.target.value)}
-                required
-                autoComplete="new-password"
-                placeholder="••••••••"
-                className={cn(
-                  "h-10 w-full rounded-xl border border-zinc-800 bg-zinc-900/80 pl-9 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-600 focus:ring-1 focus:ring-zinc-600/50 transition-all",
-                  password !== confirm && confirm && "border-red-500/40"
-                )}
-                disabled={loading}
-              />
-              <div className="absolute left-0 top-0 h-full flex items-center pointer-events-none">
-                <Lock className="h-4 w-4 ml-3 text-zinc-500 group-focus-within:text-zinc-300 transition-colors duration-200" />
-              </div>
-            </div>
+            <PasswordInput
+              id="confirm"
+              value={confirm}
+              onChange={e => setConfirm(e.target.value)}
+              required
+              autoComplete="new-password"
+              placeholder="••••••••"
+              hasError={Boolean(password !== confirm && confirm)}
+              disabled={loading}
+            />
             {password !== confirm && confirm && (
-              <p className="text-xs text-red-400 mt-1">
-                Passwords do not match.
+              <p className="text-xs text-[#e04848] mt-1">
+                Passwords don&apos;t match.
               </p>
             )}
           </div>
@@ -223,12 +251,12 @@ export default function ResetPasswordPage() {
 
         <button
           type="submit"
-          className="h-10 w-full rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-semibold text-xs shadow-sm transition-all active:scale-[0.98] border-none cursor-pointer flex items-center justify-center mt-3 disabled:opacity-35 disabled:cursor-not-allowed disabled:pointer-events-none"
+          className="btn-primary h-10 w-full rounded-xl mt-3"
           disabled={loading}
         >
           {loading ? (
             <>
-              <Loader2 className="mr-2 h-4 w-4 animate-spin text-zinc-950" />
+              <Loader2 className="mr-2 h-4 w-4 animate-spin text-zinc-200" />
               Updating password...
             </>
           ) : (

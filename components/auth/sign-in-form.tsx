@@ -3,12 +3,11 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '../../lib/auth/auth-context';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { PasswordInput } from '@/components/ui/password-input';
 import { Label } from '@/components/ui/label';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Loader2, User, Lock } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { Loader2, User } from 'lucide-react';
 import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
 import { createPseudoEmail, validateUsername } from '@/lib/auth/auth-utils';
 
@@ -59,7 +58,7 @@ export function SignInForm() {
 
       router.push('/');
     } catch (err) {
-      setError('Something went wrong. Please try again.');
+      setError("Couldn't sign in. Try again.");
     } finally {
       setIsLoading(false);
     }
@@ -68,7 +67,7 @@ export function SignInForm() {
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       {error && (
-        <Alert variant="destructive" className="rounded-xl border border-red-500/20 bg-red-500/10 text-red-300 text-xs p-3">
+        <Alert variant="destructive" className="rounded-xl border border-red-900/50 bg-red-950/35 text-[#e04848] text-xs p-3">
           <AlertDescription>{error}</AlertDescription>
         </Alert>
       )}
@@ -86,7 +85,7 @@ export function SignInForm() {
               onChange={(e) => setUsername(e.target.value)}
               required
               autoComplete="username"
-              placeholder="Enter your username"
+              placeholder="Username"
               className="h-10 w-full rounded-xl border border-zinc-800 bg-zinc-900/80 pl-9 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-600 focus:ring-1 focus:ring-zinc-600/50 transition-all"
               disabled={isLoading}
             />
@@ -99,36 +98,26 @@ export function SignInForm() {
           <Label htmlFor="password" className="text-xs font-semibold text-zinc-300">
             Password
           </Label>
-          <div className="relative w-full group">
-            <Input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              required
-              autoComplete="current-password"
-              placeholder="••••••••"
-              className="h-10 w-full rounded-xl border border-zinc-800 bg-zinc-900/80 pl-9 text-xs text-zinc-100 placeholder:text-zinc-500 focus:border-zinc-600 focus:ring-1 focus:ring-zinc-600/50 transition-all"
-              disabled={isLoading}
-            />
-            <div className="absolute left-0 top-0 h-full flex items-center pointer-events-none">
-              <Lock className="h-4 w-4 ml-3 text-zinc-500 group-focus-within:text-zinc-300 transition-colors duration-200" />
-            </div>
-          </div>
+          <PasswordInput
+            id="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            autoComplete="current-password"
+            placeholder="••••••••"
+            disabled={isLoading}
+          />
         </div>
       </div>
 
       <button
         type="submit"
-        className={cn(
-          "h-10 w-full rounded-xl bg-white hover:bg-zinc-200 text-zinc-950 font-semibold text-xs transition-all active:scale-[0.98] shadow-sm border-none flex items-center justify-center cursor-pointer mt-3",
-          "disabled:opacity-35 disabled:cursor-not-allowed disabled:pointer-events-none"
-        )}
+        className="btn-primary h-10 w-full rounded-xl mt-3"
         disabled={isLoading}
       >
         {isLoading ? (
           <>
-            <Loader2 className="mr-2 h-4 w-4 animate-spin text-zinc-950" />
+            <Loader2 className="mr-2 h-4 w-4 animate-spin text-zinc-200" />
             Signing in...
           </>
         ) : (

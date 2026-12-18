@@ -83,7 +83,7 @@ export function OnboardingGuide({ isOpen, onClose }: OnboardingGuideProps) {
       <DialogContent
         hideCloseButton
         centerMobile={true}
-        className="w-[calc(100%-1.5rem)] max-w-[360px] overflow-hidden rounded-2xl border border-zinc-800/90 bg-zinc-950/95 p-0 shadow-[0_24px_60px_rgba(0,0,0,0.85)] backdrop-blur-2xl outline-none select-none my-auto"
+        className="w-[calc(100%-1.5rem)] max-w-[360px] overflow-hidden rounded-2xl border border-zinc-800/85 bg-zinc-900/95 p-0 shadow-[0_1px_0_0_rgba(255,255,255,0.04)_inset,0_24px_64px_rgba(0,0,0,0.85)] backdrop-blur-2xl outline-none select-none my-auto"
       >
         <DialogTitle className="sr-only">Onboarding Guide</DialogTitle>
 
@@ -127,16 +127,16 @@ export function OnboardingGuide({ isOpen, onClose }: OnboardingGuideProps) {
                     </div>
 
                     <div className="space-y-1 mb-4 select-none">
-                      <h2 className="text-lg sm:text-xl font-extrabold tracking-tight text-white">
+                      <h2 className="text-[18px] sm:text-xl font-bold tracking-[-0.025em] text-white">
                         {step.title}
                       </h2>
-                      <p className="mx-auto max-w-[290px] w-full px-2 text-xs font-medium leading-snug text-zinc-400 text-center">
+                      <p className="mx-auto max-w-[290px] w-full px-2 text-xs font-normal leading-relaxed text-zinc-400 text-center">
                         {step.description}
                       </p>
                     </div>
 
                     <div className="flex-1 flex items-center justify-center py-0.5">
-                      <div className="w-full">{step.content}</div>
+                      <div className="w-full pointer-events-none select-none">{step.content}</div>
                     </div>
                   </div>
                 )
@@ -149,7 +149,7 @@ export function OnboardingGuide({ isOpen, onClose }: OnboardingGuideProps) {
               {isFirst ? (
                 <button
                   onClick={handleComplete}
-                  className="justify-self-start flex h-8 items-center justify-center rounded-full border border-zinc-800 bg-zinc-900/80 px-3.5 text-xs font-semibold text-zinc-400 transition-colors hover:bg-zinc-800 hover:text-zinc-200 cursor-pointer active:scale-95"
+                  className="btn-secondary justify-self-start h-8 rounded-full px-3.5"
                 >
                   Skip
                 </button>
@@ -157,7 +157,8 @@ export function OnboardingGuide({ isOpen, onClose }: OnboardingGuideProps) {
                 <motion.button
                   onClick={handlePrev}
                   whileTap={{ scale: 0.94 }}
-                  className="justify-self-start flex h-8 w-8 items-center justify-center rounded-full border border-zinc-800 bg-zinc-900/80 text-zinc-300 transition-colors hover:bg-zinc-800 hover:text-white cursor-pointer"
+                  className="btn-secondary justify-self-start h-8 w-8 rounded-full"
+                  aria-label="Previous step"
                 >
                   <ArrowLeft className="h-3.5 w-3.5" />
                 </motion.button>

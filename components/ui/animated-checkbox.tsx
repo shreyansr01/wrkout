@@ -12,45 +12,6 @@ const AnimatedCheckbox = React.forwardRef<
     onClick?: () => void
   }
 >(({ className, dayColor, checked, onClick, ...props }, ref) => {
-  // Initialize audio context and sound
-  React.useEffect(() => {
-    // Create a simple tick sound using AudioContext
-    const createTickSound = () => {
-      const AudioContextClass = window.AudioContext || window.webkitAudioContext
-      if (!AudioContextClass) return
-
-      const audioContext = new AudioContextClass()
-      const oscillator = audioContext.createOscillator()
-      const gainNode = audioContext.createGain()
-
-      oscillator.type = "sine"
-      oscillator.frequency.value = 1800 // Higher frequency for a subtle tick
-      gainNode.gain.value = 0.1
-
-      oscillator.connect(gainNode)
-      gainNode.connect(audioContext.destination)
-
-      // Create a short tick sound
-      gainNode.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.1)
-
-      oscillator.start()
-      oscillator.stop(audioContext.currentTime + 0.1)
-
-      // Clean up
-      setTimeout(() => {
-        audioContext.close()
-      }, 200)
-    }
-
-    // Store the function for later use
-    window.playTickSound = createTickSound
-
-    return () => {
-      delete window.playTickSound
-    }
-  }, [])
-
-  // Get the appropriate accent color
   const checkboxColor = dayColor || `hsl(var(--accent))`
 
   return (
@@ -61,7 +22,7 @@ const AnimatedCheckbox = React.forwardRef<
           "peer h-5 w-5 shrink-0 rounded-[6px] border transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer",
           checked
             ? "animate-checkbox-subtle shadow-sm"
-            : "border-zinc-700 hover:border-zinc-500 bg-zinc-900/60 hover:bg-zinc-800/60",
+            : "border-zinc-700 hover:border-zinc-500 bg-zinc-950/60 hover:bg-white/[0.06]",
           className,
         )}
         style={{

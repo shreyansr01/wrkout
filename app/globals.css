@@ -27,6 +27,34 @@
     border: 1px solid rgba(255, 255, 255, 0.08);
   }
 
+  .surface-card {
+    @apply rounded-2xl border border-zinc-800/80 bg-zinc-900/65 backdrop-blur-xl shadow-[0_1px_0_0_rgba(255,255,255,0.04)_inset,0_14px_34px_-14px_rgba(0,0,0,0.65)];
+  }
+
+  .surface-empty {
+    @apply rounded-2xl border border-zinc-800/70 bg-zinc-900/40 backdrop-blur-md shadow-[0_1px_0_0_rgba(255,255,255,0.02)_inset];
+  }
+
+  .surface-nested {
+    @apply rounded-xl border border-zinc-800/75 bg-zinc-950/55;
+  }
+
+  .page-title {
+    @apply text-[28px] sm:text-[32px] font-bold text-foreground tracking-[-0.03em] leading-[1.1];
+  }
+
+  .section-label {
+    @apply text-xs font-semibold tracking-[-0.01em] text-zinc-400;
+  }
+
+  .btn-primary {
+    @apply bg-[#225ed1] hover:bg-[#2a69e0] active:bg-[#1d51b8] text-white border border-white/10 hover:border-white/15 shadow-[0_1px_0_0_rgba(255,255,255,0.12)_inset,0_1px_2px_rgba(0,0,0,0.45)] font-semibold text-xs transition-all duration-150 active:scale-[0.98] disabled:opacity-35 disabled:pointer-events-none cursor-pointer flex items-center justify-center;
+  }
+
+  .btn-secondary {
+    @apply bg-zinc-900/75 hover:bg-zinc-800/85 text-zinc-200 hover:text-white border border-zinc-800/90 hover:border-zinc-700/80 shadow-[0_1px_0_0_rgba(255,255,255,0.04)_inset] font-semibold text-xs transition-all duration-150 active:scale-[0.98] disabled:opacity-35 disabled:pointer-events-none cursor-pointer flex items-center justify-center;
+  }
+
   /* Hide scrollbars while maintaining scroll functionality */
   .hide-scrollbar::-webkit-scrollbar {
     display: none;
@@ -73,21 +101,21 @@
     --radius: 0.75rem;
 
     /* Workout day colors */
-    --push-light: 0 74% 58%;
-    --push-dark: 0 75% 60%;
-    --push-color: #ef4444;
+    --push-light: 0 72% 54%;
+    --push-dark: 0 72% 56%;
+    --push-color: #df3a3a;
 
-    --pull-light: 45 100% 50%;
-    --pull-dark: 45 95% 55%;
-    --pull-color: #eab308;
+    --pull-light: 40 90% 52%;
+    --pull-dark: 40 90% 54%;
+    --pull-color: #f2ab1d;
 
-    --leg-light: 142 72% 50%;
-    --leg-dark: 142 65% 50%;
-    --leg-color: #22c55e;
+    --leg-light: 148 60% 45%;
+    --leg-dark: 148 60% 48%;
+    --leg-color: #31c473;
 
-    --flex-light: 217 90% 58%;
-    --flex-dark: 217 90% 60%;
-    --flex-color: #2563eb;
+    --flex-light: 214 84% 58%;
+    --flex-dark: 214 86% 62%;
+    --flex-color: #4992f3;
 
     /* Progress tracking */
     --track-color: #27272a;
@@ -133,10 +161,10 @@
     --ring: 240 4% 24%;
 
     --track-color: #27272a;
-    --push-color: #ef4444;
-    --pull-color: #eab308;
-    --leg-color: #22c55e;
-    --flex-color: #2563eb;
+    --push-color: #df3a3a;
+    --pull-color: #f2ab1d;
+    --leg-color: #31c473;
+    --flex-color: #4992f3;
   }
 
   * {
@@ -145,9 +173,11 @@
 
   body {
     @apply bg-background text-foreground;
-    font-feature-settings: "rlig" 1, "calt" 1;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11", "rlig" 1, "calt" 1;
     font-family: var(--font-inter, Inter, system-ui, sans-serif);
     background-color: #0e0e11;
+    background-image: radial-gradient(ellipse 85% 40% at 50% -10%, rgba(255, 255, 255, 0.024), transparent);
+    background-attachment: fixed;
     color: #f4f4f5;
     -webkit-overflow-scrolling: touch;
     -webkit-font-smoothing: antialiased;
