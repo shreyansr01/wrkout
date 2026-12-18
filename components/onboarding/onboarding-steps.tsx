@@ -58,9 +58,8 @@ export const ONBOARDING_STEPS: OnboardingStep[] = [
         {/* Shared Filter Bar preview */}
         <div className="flex items-center gap-1.5">
           <div className="grid grid-cols-4 flex-1 h-8 bg-zinc-900/75 border border-zinc-800/80 p-[2px] rounded-xl gap-0.5 items-center">
-            <span className="h-[26px] rounded-[8px] flex items-center justify-center gap-0.5 bg-zinc-800/85 border border-zinc-700/80 text-[10px] font-semibold text-push-dark leading-none">
-              <span>Push</span>
-              <span className="text-[9px] opacity-60 tabular-nums">3</span>
+            <span className="h-[26px] rounded-[8px] flex items-center justify-center bg-push-dark/[0.12] border border-push-dark/[0.28] text-[10px] font-semibold text-push-dark leading-none">
+              Push
             </span>
             <span className="h-[26px] rounded-[8px] flex items-center justify-center text-[10px] font-semibold text-zinc-400 leading-none">
               Pull

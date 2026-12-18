@@ -12,8 +12,14 @@ interface WorkoutFilterBarProps {
   workouts: Workout[]
   selectedWorkoutId: string
   onSelectWorkout: (workoutId: string) => void
-  showCounts?: boolean
   className?: string
+}
+
+const ACTIVE_DAY_PILL_CLASSES: Record<string, string> = {
+  push: "bg-push-dark/[0.12] border-push-dark/[0.28]",
+  pull: "bg-pull-dark/[0.12] border-pull-dark/[0.28]",
+  leg: "bg-leg-dark/[0.12] border-leg-dark/[0.28]",
+  flex: "bg-flex-dark/[0.12] border-flex-dark/[0.28]",
 }
 
 /** Shared day-tabs + routine-selector filter bar used on Train and Settings. */
@@ -24,7 +30,6 @@ export function WorkoutFilterBar({
   workouts,
   selectedWorkoutId,
   onSelectWorkout,
-  showCounts = false,
   className,
 }: WorkoutFilterBarProps) {
   const { colorMode } = useTheme()
@@ -56,22 +61,14 @@ export function WorkoutFilterBar({
                   "w-full min-w-0 h-[28px] rounded-[9px] flex items-center justify-center gap-1 px-1 sm:px-2 transition-all duration-150 ease-out select-none border cursor-pointer leading-none",
                   "text-[11px] font-semibold tracking-tight",
                   isSelected
-                    ? "bg-zinc-800/85 border-zinc-700/80 shadow-sm"
-                    : "bg-transparent text-zinc-400 border-transparent hover:text-zinc-200 hover:bg-white/[0.05]"
+                    ? (ACTIVE_DAY_PILL_CLASSES[daySlug] ?? ACTIVE_DAY_PILL_CLASSES.flex)
+                    : "bg-transparent text-zinc-400 border-transparent hover:text-zinc-200 hover:bg-zinc-800/50"
                 )}
                 style={{
                   color: isSelected ? dayColor : undefined,
                 }}
               >
                 <span className="truncate leading-none">{label}</span>
-                {showCounts && day.exercises.length > 0 && (
-                  <span
-                    className="text-[10px] leading-none opacity-60 tabular-nums font-medium flex-shrink-0"
-                    aria-label={`${day.exercises.length} exercises`}
-                  >
-                    {day.exercises.length}
-                  </span>
-                )}
               </button>
             )
           })}

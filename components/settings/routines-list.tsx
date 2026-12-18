@@ -65,7 +65,6 @@ export function RoutinesList({
         workouts={workouts}
         selectedWorkoutId={activeWorkout.id}
         onSelectWorkout={onSelectWorkout}
-        showCounts
       />
 
       <div className="surface-card overflow-hidden">
