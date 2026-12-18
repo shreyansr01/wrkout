@@ -1,8 +1,8 @@
 'use client';
 
-import Image from 'next/image';
 import Link from 'next/link';
 import { Play } from 'lucide-react';
+import { BrandLogo } from '@/components/ui/brand-logo';
 
 interface WelcomeGateProps {
   onStartDemo: () => void;
@@ -13,15 +13,8 @@ export function WelcomeGate({ onStartDemo }: WelcomeGateProps) {
     <div className="min-h-[100dvh] bg-background text-foreground flex flex-col items-center justify-center px-4 py-8 select-none">
       <div className="w-full max-w-[340px] space-y-6">
         <div className="text-center space-y-3">
-          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl border border-zinc-800/90 bg-zinc-900/80 shadow-sm p-2">
-            <Image
-              src="/logo_1.0-transparent.png"
-              alt="wrkout logo"
-              width={40}
-              height={40}
-              className="w-full h-full object-contain translate-x-[1.5px]"
-              priority
-            />
+          <div className="mx-auto flex h-11 w-11 items-center justify-center rounded-2xl border border-zinc-800/90 bg-zinc-900/80 shadow-sm p-2.5">
+            <BrandLogo className="h-full w-full" />
           </div>
 
           <div className="space-y-1">

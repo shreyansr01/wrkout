@@ -1,7 +1,7 @@
 {
   "name": "wrkout",
   "short_name": "wrkout",
-  "description": "A minimal workout tracker for PPL split",
+  "description": "Minimal workout and progressive overload tracker.",
   "icons": [
     {
       "src": "/pwa-startup-192x192.png",
@@ -28,8 +28,8 @@
       "purpose": "maskable"
     }
   ],
-  "theme_color": "#181818",
-  "background_color": "#181818",
+  "theme_color": "#0e0e11",
+  "background_color": "#0e0e11",
   "display": "standalone",
   "start_url": "/",
   "scope": "/"

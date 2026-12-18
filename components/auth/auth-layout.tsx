@@ -2,7 +2,7 @@
 
 import { ReactNode } from 'react';
 import Link from 'next/link';
-import Image from 'next/image';
+import { BrandLogo } from '@/components/ui/brand-logo';
 
 interface AuthLayoutProps {
   children: ReactNode;
@@ -31,15 +31,8 @@ export function AuthLayout({
               className="inline-flex transition-transform active:scale-95 cursor-pointer"
               aria-label="Back to home"
             >
-              <div className="relative mx-auto flex h-11 w-11 items-center justify-center rounded-2xl border border-zinc-800/90 bg-zinc-900/80 shadow-sm transition-colors duration-150 hover:border-zinc-700 hover:bg-zinc-800/60 p-2">
-                <Image
-                  src="/logo_1.0-transparent.png"
-                  alt="wrkout logo"
-                  width={40}
-                  height={40}
-                  className="w-full h-full object-contain translate-x-[1.5px]"
-                  priority
-                />
+              <div className="relative mx-auto flex h-11 w-11 items-center justify-center rounded-2xl border border-zinc-800/90 bg-zinc-900/80 shadow-sm transition-colors duration-150 hover:border-zinc-700 hover:bg-zinc-800/60 p-2.5">
+                <BrandLogo className="h-full w-full" />
               </div>
             </Link>
             <div className="space-y-1">
