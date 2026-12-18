@@ -13,6 +13,7 @@ import {
   loadUserWorkouts,
   loadWorkoutLogs,
   loadUserWorkoutDays,
+  loadUserExercises,
   saveWorkoutLog,
   deleteWorkoutLogById,
   createWorkoutWithDefaults,
@@ -41,6 +42,7 @@ export function WorkoutTracker({ isDemoMode = false, onExitDemo }: WorkoutTracke
     lastSyncTime: null,
   })
   const [workoutLogs, setWorkoutLogs] = useState<WorkoutLog[]>([])
+  const [userExercises, setUserExercises] = useState<{ id: string; name: string }[]>([])
   const [isDataLoading, setIsDataLoading] = useState(!isDemoMode)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [retryToken, setRetryToken] = useState(0)
@@ -57,6 +59,7 @@ export function WorkoutTracker({ isDemoMode = false, onExitDemo }: WorkoutTracke
       const demo = createDemoData()
       setAppData({ workouts: demo.workouts, workoutDays: demo.workoutDays })
       setWorkoutLogs(demo.logs)
+      setUserExercises([])
       setIsDataLoading(false)
       setLoadError(null)
       loadedSessionRef.current = null
@@ -82,11 +85,15 @@ export function WorkoutTracker({ isDemoMode = false, onExitDemo }: WorkoutTracke
       setIsDataLoading(true)
       setLoadError(null)
       try {
-        let [workouts, workoutDaysData, logs] = await Promise.all([
+        let [workouts, logs, exercises] = await Promise.all([
           loadUserWorkouts(supabase, userId),
-          loadUserWorkoutDays(supabase, userId),
           loadWorkoutLogs(supabase, userId, 100),
+          loadUserExercises(supabase, userId),
         ])
+
+        let workoutDaysData = workouts.length > 0
+          ? await loadUserWorkoutDays(supabase, userId, workouts.map((w) => w.id))
+          : []
 
         // Provision a starter PPL routine once for brand-new accounts with no workouts/logs
         const seededKey = `default-routine-seeded-${userId}`
@@ -95,6 +102,7 @@ export function WorkoutTracker({ isDemoMode = false, onExitDemo }: WorkoutTracke
             const { workout, days } = await createWorkoutWithDefaults(supabase, userId, 'PPL Split')
             workouts = [workout]
             workoutDaysData = days
+            exercises = await loadUserExercises(supabase, userId)
             localStorage.setItem(seededKey, 'true')
           } catch (seedErr) {
             console.error('Error seeding starter routine:', seedErr)
@@ -107,6 +115,7 @@ export function WorkoutTracker({ isDemoMode = false, onExitDemo }: WorkoutTracke
           loadedSessionRef.current = { userId, retryToken }
           setAppData({ workouts, workoutDays: workoutDaysData })
           setWorkoutLogs(logs)
+          setUserExercises(exercises)
 
           const onboardingCompleted = localStorage.getItem(`onboarding-completed-${userId}`)
           if (!onboardingCompleted) {
@@ -332,6 +341,14 @@ export function WorkoutTracker({ isDemoMode = false, onExitDemo }: WorkoutTracke
               <SettingsScreen
                 workouts={appData.workouts}
                 workoutDays={appData.workoutDays}
+                availableExercises={userExercises}
+                onExerciseCreated={(exercise) => {
+                  setUserExercises((prev) =>
+                    prev.some((e) => e.id === exercise.id)
+                      ? prev
+                      : [...prev, exercise].sort((a, b) => a.name.localeCompare(b.name))
+                  )
+                }}
                 isLoading={isDataLoading}
                 loadError={loadError}
                 onRetry={() => setRetryToken((t) => t + 1)}

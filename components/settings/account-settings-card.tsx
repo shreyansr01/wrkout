@@ -195,7 +195,7 @@ export function AccountSettingsCard({
                   ) : (
                     <button
                       type="button"
-                      className="w-full h-9 px-3 rounded-xl bg-zinc-900/75 hover:bg-red-950/40 text-[#e04848] hover:text-[#f05252] transition-all duration-150 text-xs font-medium border border-zinc-800/90 hover:border-red-900/45 shadow-[0_1px_0_0_rgba(255,255,255,0.04)_inset] active:scale-[0.98] cursor-pointer flex items-center justify-center"
+                      className="w-full h-9 px-3 rounded-xl bg-zinc-900/75 hover:bg-red-950/40 active:bg-red-950/55 text-[#e04848] hover:text-[#f05252] transition-all duration-150 text-xs font-medium border border-zinc-800/90 hover:border-red-900/45 active:scale-[0.985] cursor-pointer flex items-center justify-center"
                       onClick={() => {
                         onHaptic("warning");
                         onSignOutClick();

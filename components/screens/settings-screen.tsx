@@ -36,6 +36,8 @@ const OnboardingGuide = dynamic(
 interface SettingsScreenProps {
   workouts: Workout[]
   workoutDays: WorkoutDay[]
+  availableExercises?: { id: string; name: string }[]
+  onExerciseCreated?: (exercise: { id: string; name: string }) => void
   isLoading?: boolean
   loadError?: string | null
   onRetry?: () => void
@@ -68,6 +70,8 @@ const ITEM_VARIANTS = {
 export function SettingsScreen({
   workouts,
   workoutDays,
+  availableExercises: availableExercisesProp,
+  onExerciseCreated,
   isLoading = false,
   loadError = null,
   onRetry,
@@ -102,7 +106,8 @@ export function SettingsScreen({
     name: string
   } | null>(null)
 
-  const [availableExercises, setAvailableExercises] = useState<{ id: string; name: string }[]>([])
+  const [localExercises, setLocalExercises] = useState<{ id: string; name: string }[]>([])
+  const availableExercises = availableExercisesProp ?? localExercises
   const [isCreatingExercise, setIsCreatingExercise] = useState(false)
   const [showSuggestions, setShowSuggestions] = useState(false)
   const [highlightedIndex, setHighlightedIndex] = useState(-1)
@@ -144,10 +149,10 @@ export function SettingsScreen({
   }, [initialDaySlug])
 
   useEffect(() => {
-    if (user) {
-      loadUserExercises(supabase, user.id).then(setAvailableExercises)
+    if (user && availableExercisesProp === undefined) {
+      loadUserExercises(supabase, user.id).then(setLocalExercises)
     }
-  }, [user, supabase])
+  }, [user, supabase, availableExercisesProp])
 
   useEffect(() => {
     window.scrollTo(0, 0)
@@ -246,11 +251,13 @@ export function SettingsScreen({
         if (!exerciseId) {
           throw new Error("Missing exercise ID")
         }
-        setAvailableExercises((prev) =>
-          [...prev, { id: exerciseId as string, name: finalExerciseName }].sort((a, b) =>
-            a.name.localeCompare(b.name)
+        const createdExercise = { id: exerciseId as string, name: finalExerciseName }
+        onExerciseCreated?.(createdExercise)
+        if (availableExercisesProp === undefined) {
+          setLocalExercises((prev) =>
+            [...prev, createdExercise].sort((a, b) => a.name.localeCompare(b.name))
           )
-        )
+        }
       }
 
       const updatedExercises = [

@@ -38,42 +38,63 @@ export const DEFAULT_EXERCISE_SUGGESTIONS: string[] = [
   "Overhead Extension",
 ]
 
+const WORKOUT_COLUMNS = 'id, user_id, name, created_at, updated_at'
+const WORKOUT_DAY_COLUMNS = 'id, workout_id, day_id, name, exercises, created_at, updated_at'
+const WORKOUT_LOG_COLUMNS =
+  'id, user_id, workout_id, workout_day_id, exercise_id, exercise_name, weight, avg_reps, sets, volume, performed_at, created_at, updated_at'
+
 export async function loadUserWorkouts(supabase: SupabaseClientLike, userId: string): Promise<Workout[]> {
   const { data, error } = await supabase
     .from('workouts')
-    .select('*')
+    .select(WORKOUT_COLUMNS)
     .eq('user_id', userId)
     .order('created_at', { ascending: true })
   if (error) {
     console.error('Error loading workouts:', error)
     throw error
   }
-  return data || []
+  return (data || []).map((row) => ({
+    id: row.id,
+    user_id: row.user_id ?? userId,
+    name: row.name,
+    days: [],
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+  }))
 }
 
-export async function loadUserWorkoutDays(supabase: SupabaseClientLike, userId: string): Promise<WorkoutDay[]> {
-  const { data: workouts, error: workoutsError } = await supabase
-    .from('workouts')
-    .select('id')
-    .eq('user_id', userId)
+export async function loadUserWorkoutDays(
+  supabase: SupabaseClientLike,
+  userId: string,
+  prefetchedWorkoutIds?: string[],
+): Promise<WorkoutDay[]> {
+  let workoutIds = prefetchedWorkoutIds
 
-  if (workoutsError) {
-    console.error('Error loading workout ids:', workoutsError)
-    throw workoutsError
+  if (!workoutIds) {
+    const { data: workouts, error: workoutsError } = await supabase
+      .from('workouts')
+      .select('id')
+      .eq('user_id', userId)
+
+    if (workoutsError) {
+      console.error('Error loading workout ids:', workoutsError)
+      throw workoutsError
+    }
+    workoutIds = (workouts || []).map((row) => row.id)
   }
-  if (!workouts?.length) return []
 
-  const workoutIds = workouts.map((row) => row.id)
+  if (workoutIds.length === 0) return []
+
   const { data, error } = await supabase
     .from('workout_days')
-    .select('*')
+    .select(WORKOUT_DAY_COLUMNS)
     .in('workout_id', workoutIds)
 
   if (error) {
     console.error('Error loading workout days:', error)
     throw error
   }
-  return data || []
+  return (data || []) as unknown as WorkoutDay[]
 }
 
 export async function deleteWorkout(
@@ -101,7 +122,7 @@ export async function loadWorkoutLogs(
 ): Promise<WorkoutLog[]> {
   const { data, error } = await supabase
     .from('workout_logs')
-    .select('*')
+    .select(WORKOUT_LOG_COLUMNS)
     .eq('user_id', userId)
     .order('performed_at', { ascending: false })
     .order('created_at', { ascending: false })
@@ -111,7 +132,7 @@ export async function loadWorkoutLogs(
     console.error('Error loading workout logs:', error)
     throw error
   }
-  return data || []
+  return (data || []) as unknown as WorkoutLog[]
 }
 
 export async function saveWorkoutLog(supabase: SupabaseClientLike, log: WorkoutLog, userId: string): Promise<void> {

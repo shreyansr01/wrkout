@@ -89,7 +89,7 @@ export const ONBOARDING_STEPS: OnboardingStep[] = [
             ))}
           </div>
           <div className="px-2.5 pb-2.5 pt-1.5">
-            <div className="h-8 w-full rounded-xl bg-zinc-900/75 text-zinc-200 border border-zinc-800/90 shadow-[0_1px_0_0_rgba(255,255,255,0.04)_inset] font-semibold text-[11px] flex items-center justify-center gap-1">
+            <div className="h-8 w-full rounded-xl bg-zinc-900/75 text-zinc-200 border border-zinc-800/90 font-semibold text-[11px] flex items-center justify-center gap-1">
               <Plus className="h-3 w-3 text-zinc-400" />
               <span>Add exercise</span>
             </div>
@@ -133,7 +133,7 @@ export const ONBOARDING_STEPS: OnboardingStep[] = [
 
             <div className="grid grid-cols-2 gap-2 items-end">
               <MockStepper label="Sets" value="3" />
-              <div className="h-9 w-full rounded-xl bg-[#225ed1] text-white border border-white/10 shadow-[0_1px_0_0_rgba(255,255,255,0.12)_inset,0_1px_2px_rgba(0,0,0,0.45)] font-semibold text-xs flex items-center justify-center gap-1.5">
+              <div className="h-9 w-full rounded-xl bg-[#225ed1] text-white border border-[#3a76e8]/35 shadow-[0_1px_2px_rgba(0,0,0,0.35)] font-semibold text-xs flex items-center justify-center gap-1.5">
                 <Check className="h-3.5 w-3.5 stroke-[2.5]" />
                 <span>Done</span>
               </div>

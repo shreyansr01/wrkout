@@ -63,7 +63,7 @@ const ToastAction = React.forwardRef<
   <ToastPrimitives.Action
     ref={ref}
     className={cn(
-      "inline-flex h-8 shrink-0 items-center justify-center rounded-xl border border-zinc-700/75 bg-zinc-800/90 px-3 text-xs font-medium text-zinc-100 transition-all duration-150 hover:bg-zinc-700/85 hover:border-zinc-600/80 active:scale-[0.98] shadow-[0_1px_0_0_rgba(255,255,255,0.05)_inset] cursor-pointer flex-shrink-0 ml-1",
+      "inline-flex h-8 shrink-0 items-center justify-center rounded-xl border border-zinc-700/75 bg-zinc-800/90 px-3 text-xs font-medium text-zinc-100 transition-all duration-150 hover:bg-zinc-700/85 hover:border-zinc-600/80 active:scale-[0.985] cursor-pointer flex-shrink-0 ml-1",
       className
     )}
     {...props}
