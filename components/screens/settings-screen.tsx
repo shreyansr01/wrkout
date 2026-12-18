@@ -423,9 +423,11 @@ export function SettingsScreen({
           </motion.section>
         </div>
 
-        <motion.div variants={ITEM_VARIANTS}>
-          <ShowcaseFooter />
-        </motion.div>
+        {isDemoMode && (
+          <motion.div variants={ITEM_VARIANTS}>
+            <ShowcaseFooter />
+          </motion.div>
+        )}
       </motion.div>
 
       <AddWorkoutDialog

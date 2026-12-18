@@ -5,7 +5,7 @@ import { EmptyStateCard } from "@/components/ui/empty-state-card";
 import { WorkoutFilterBar } from "@/components/dashboard/workout-filter-bar";
 import { ExerciseItem } from "./exercise-item";
 import type { Workout, WorkoutDay } from "@/lib/types";
-import { cn, formatDayTitle, sortWorkoutDays } from "@/lib/utils";
+import { cn, getDisplayWorkoutDays, normalizeDaySlug } from "@/lib/utils";
 
 export interface RoutinesListProps {
   workouts: Workout[];
@@ -50,12 +50,11 @@ export function RoutinesList({
   }
 
   const activeWorkout = workouts.find((w) => w.id === selectedWorkoutId) || workouts[0];
-  const daysForWorkout = sortWorkoutDays(
-    workoutDays.filter((day) => day.workout_id === activeWorkout.id)
-  );
+  const daysForWorkout = getDisplayWorkoutDays(workoutDays, activeWorkout.id);
   const activeDay =
-    daysForWorkout.find((d) => d.day_id.toLowerCase() === selectedDaySlug.toLowerCase()) ||
+    daysForWorkout.find((d) => normalizeDaySlug(d.day_id) === normalizeDaySlug(selectedDaySlug)) ||
     daysForWorkout[0];
+  const canEditExercises = Boolean(activeDay?.id);
 
   return (
     <div className="space-y-3">
@@ -101,16 +100,18 @@ export function RoutinesList({
               </div>
             )}
 
-            <div className={cn("px-3 pb-3", activeDay.exercises.length > 0 ? "pt-2" : "pt-0")}>
-              <button
-                type="button"
-                onClick={() => onOpenAddExercise(activeWorkout.id, activeDay.id)}
-                className="btn-secondary w-full h-9 px-3 rounded-xl gap-1.5"
-              >
-                <Plus className="h-3.5 w-3.5 text-zinc-400" aria-hidden="true" />
-                <span>Add exercise</span>
-              </button>
-            </div>
+            {canEditExercises && (
+              <div className={cn("px-3 pb-3", activeDay.exercises.length > 0 ? "pt-2" : "pt-0")}>
+                <button
+                  type="button"
+                  onClick={() => onOpenAddExercise(activeWorkout.id, activeDay.id)}
+                  className="btn-secondary w-full h-9 px-3 rounded-xl gap-1.5"
+                >
+                  <Plus className="h-3.5 w-3.5 text-zinc-400" aria-hidden="true" />
+                  <span>Add exercise</span>
+                </button>
+              </div>
+            )}
           </>
         )}
       </div>

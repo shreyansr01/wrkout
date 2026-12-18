@@ -2,7 +2,6 @@
 
 import type React from "react"
 import type { LucideProps } from "lucide-react"
-import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 
 interface EmptyStateCardProps {
@@ -74,23 +73,23 @@ export function EmptyStateCard({
       {(onAction || onSecondaryAction) && (
         <div className="flex items-center justify-center gap-2.5">
           {onSecondaryAction && secondaryActionLabel && (
-            <Button
+            <button
               type="button"
               onClick={onSecondaryAction}
               className="btn-secondary h-9 px-3.5 rounded-xl"
             >
               {secondaryActionLabel}
-            </Button>
+            </button>
           )}
           {onAction && actionLabel && (
-            <Button
+            <button
               type="button"
               onClick={onAction}
               className="btn-secondary h-9 px-4 rounded-xl gap-1.5"
             >
               {actionIcon}
               <span>{actionLabel}</span>
-            </Button>
+            </button>
           )}
         </div>
       )}

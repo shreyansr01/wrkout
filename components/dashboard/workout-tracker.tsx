@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useEffect, useCallback, useMemo } from "react"
+import { useState, useEffect, useCallback, useMemo, useRef } from "react"
 import Link from "next/link"
 import { Tabs, TabsContent } from "@/components/ui/tabs"
 import { WorkoutScreen } from "@/components/screens/workout-screen"
@@ -45,42 +45,74 @@ export function WorkoutTracker({ isDemoMode = false, onExitDemo }: WorkoutTracke
   const [loadError, setLoadError] = useState<string | null>(null)
   const [retryToken, setRetryToken] = useState(0)
   const [showOnboarding, setShowOnboarding] = useState(false)
+  const loadedSessionRef = useRef<{ userId: string; retryToken: number } | null>(null)
   const { toast } = useToast()
   const { user } = useAuth()
+  const userId = user?.id
   const supabase = useMemo(() => createClientComponentClient(), [])
 
-  // Load user data or demo sample data
+  // Load user data once per signed-in user (prevents reloads when app regains window focus)
   useEffect(() => {
-    if (isDemoMode && !user) {
+    if (isDemoMode && !userId) {
       const demo = createDemoData()
       setAppData({ workouts: demo.workouts, workoutDays: demo.workoutDays })
       setWorkoutLogs(demo.logs)
       setIsDataLoading(false)
       setLoadError(null)
+      loadedSessionRef.current = null
+      return
+    }
+
+    if (!userId) {
+      loadedSessionRef.current = null
+      return
+    }
+
+    // Skip if already loaded for this user and retry token
+    if (
+      loadedSessionRef.current &&
+      loadedSessionRef.current.userId === userId &&
+      loadedSessionRef.current.retryToken === retryToken
+    ) {
       return
     }
 
     let isMounted = true
     const initializeApp = async () => {
-      if (!user) return
       setIsDataLoading(true)
       setLoadError(null)
       try {
-        const [workouts, workoutDaysData, logs] = await Promise.all([
-          loadUserWorkouts(supabase, user.id),
-          loadUserWorkoutDays(supabase, user.id),
-          loadWorkoutLogs(supabase, user.id, 100),
+        let [workouts, workoutDaysData, logs] = await Promise.all([
+          loadUserWorkouts(supabase, userId),
+          loadUserWorkoutDays(supabase, userId),
+          loadWorkoutLogs(supabase, userId, 100),
         ])
 
+        // Provision a starter PPL routine once for brand-new accounts with no workouts/logs
+        const seededKey = `default-routine-seeded-${userId}`
+        if (workouts.length === 0 && logs.length === 0 && !localStorage.getItem(seededKey)) {
+          try {
+            const { workout, days } = await createWorkoutWithDefaults(supabase, userId, 'PPL Split')
+            workouts = [workout]
+            workoutDaysData = days
+            localStorage.setItem(seededKey, 'true')
+          } catch (seedErr) {
+            console.error('Error seeding starter routine:', seedErr)
+          }
+        } else if (workouts.length > 0 && !localStorage.getItem(seededKey)) {
+          localStorage.setItem(seededKey, 'true')
+        }
+
         if (isMounted) {
+          loadedSessionRef.current = { userId, retryToken }
           setAppData({ workouts, workoutDays: workoutDaysData })
           setWorkoutLogs(logs)
 
-          const onboardingCompleted = localStorage.getItem(`onboarding-completed-${user.id}`)
+          const onboardingCompleted = localStorage.getItem(`onboarding-completed-${userId}`)
           if (!onboardingCompleted) {
             setTimeout(() => {
               if (isMounted) setShowOnboarding(true)
-            }, 1000)
+            }, 800)
           }
         }
       } catch (err) {
@@ -98,7 +130,7 @@ export function WorkoutTracker({ isDemoMode = false, onExitDemo }: WorkoutTracke
     return () => {
       isMounted = false
     }
-  }, [user, supabase, isDemoMode, retryToken])
+  }, [userId, supabase, isDemoMode, retryToken])
 
   const addWorkoutLog = useCallback(async (log: WorkoutLog) => {
     const effectiveUserId = user?.id || (isDemoMode ? 'demo-user' : null)

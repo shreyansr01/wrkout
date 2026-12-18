@@ -1,54 +1,66 @@
 'use client';
 
-import React from 'react';
-import { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { User, Session, AuthChangeEvent } from '@supabase/supabase-js';
 import { createClientComponentClient } from '@supabase/auth-helpers-nextjs';
-import { useRouter } from 'next/navigation';
 import type { AuthContextType } from './auth-types';
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+function isSameUserIdentity(prev: User | null, next: User | null): boolean {
+  if (prev === next) return true;
+  if (!prev || !next) return false;
+  return (
+    prev.id === next.id &&
+    prev.email === next.email &&
+    prev.user_metadata?.username === next.user_metadata?.username &&
+    prev.user_metadata?.recovery_email === next.user_metadata?.recovery_email
+  );
+}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [username, setUsername] = useState<string | null>(null);
-  const router = useRouter();
-  const supabase = createClientComponentClient();
+  const supabase = useMemo(() => createClientComponentClient(), []);
 
   useEffect(() => {
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (event: AuthChangeEvent, session: Session | null) => {
+    } = supabase.auth.onAuthStateChange(async (event: AuthChangeEvent, nextSession: Session | null) => {
       try {
-        setSession(session);
-        setUser(session?.user ?? null);
-        setUsername(session?.user?.user_metadata?.username ?? null);
+        const nextUser = nextSession?.user ?? null;
+
+        setSession((prev) =>
+          prev?.access_token === nextSession?.access_token ? prev : nextSession
+        );
+        setUser((prev) => (isSameUserIdentity(prev, nextUser) ? prev : nextUser));
+        setUsername((prev) => {
+          const nextName = nextUser?.user_metadata?.username ?? null;
+          return prev === nextName ? prev : nextName;
+        });
         setIsLoading(false);
 
         // Only show session-expired message for unexpected sign-out, not intentional logout
-        if (event === 'SIGNED_OUT' && !session) {
-          // Check if this is an intentional logout by looking for a flag in sessionStorage
+        if (event === 'SIGNED_OUT' && !nextSession) {
           const intentionalLogout = sessionStorage.getItem('intentional_logout');
           if (intentionalLogout) {
             sessionStorage.removeItem('intentional_logout');
             window.location.href = '/auth/signin';
           } else {
-            // Session was lost unexpectedly
             window.location.href = '/auth/signin?message=' + encodeURIComponent('Session expired. Sign in again.');
           }
         }
-      } catch (error) {
-        // Remove: console.error('Error in onAuthStateChange:', error);
+      } catch {
+        setIsLoading(false);
       }
     });
 
     return () => {
       subscription.unsubscribe();
     };
-    // Only depend on router, supabase is stable
-  }, [router, supabase.auth]);
+  }, [supabase]);
 
   const signUp = async (email: string, password: string, username?: string, recoveryEmail?: string) => {
     try {
@@ -81,13 +93,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const signOut = async () => {
     try {
-      // Mark this as an intentional logout
       sessionStorage.setItem('intentional_logout', 'true');
       await supabase.auth.signOut();
-    } catch (error) {
-      // Remove: console.error('Error during sign out:', error);
+    } catch {
+      // Handled via auth state listener
     }
-    // Router push happens in the onAuthStateChange listener
   };
 
   const value = {
@@ -109,4 +119,4 @@ export function useAuth() {
     throw new Error('useAuth must be used within an AuthProvider');
   }
   return context;
-} 
+}

@@ -10,9 +10,10 @@ import { useTheme } from "@/components/theme-context"
 import type { Workout, WorkoutLog, WorkoutDay } from "@/lib/types"
 import {
   formatDayTitle,
+  getDisplayWorkoutDays,
   getLocalDateYYYYMMDD,
   getWorkoutDayColor,
-  sortWorkoutDays,
+  normalizeDaySlug,
 } from "@/lib/utils"
 import {
   saveLastWorkoutSection,
@@ -91,33 +92,24 @@ export function WorkoutScreen({
   )
 
   const handleDayChange = (val: string) => {
-    setSelectedDay(val)
-    saveLastWorkoutSection(val)
+    const normalized = normalizeDaySlug(val)
+    setSelectedDay(normalized)
+    saveLastWorkoutSection(normalized)
   }
 
-  // Synthesize days so Push/Pull/Legs/Flex tabs are always available in consistent order
-  const displayDays = useMemo(() => {
-    const standardIds = ['push', 'pull', 'leg', 'flex']
-    const dayMap = new Map(currentWorkoutDays.map((d) => [d.day_id.toLowerCase(), d]))
-    const allIds = Array.from(new Set([...standardIds, ...currentWorkoutDays.map((d) => d.day_id.toLowerCase())]))
+  const displayDays = useMemo(
+    () => getDisplayWorkoutDays(workoutDays, selectedWorkout),
+    [workoutDays, selectedWorkout]
+  )
 
-    const mapped = allIds.map((dayId) => {
-      const existing = dayMap.get(dayId)
-      if (existing) return existing
-      const now = new Date().toISOString()
-      return {
-        id: `${selectedWorkout || 'temp'}-${dayId}`,
-        workout_id: selectedWorkout,
-        day_id: dayId,
-        name: formatDayTitle(dayId),
-        exercises: [],
-        created_at: now,
-        updated_at: now,
-      } as WorkoutDay
-    })
-
-    return sortWorkoutDays(mapped)
-  }, [currentWorkoutDays, selectedWorkout])
+  // Keep selectedDay synced if a custom routine doesn't have the saved day slug
+  useEffect(() => {
+    if (displayDays.length === 0) return
+    const matches = displayDays.some((d) => normalizeDaySlug(d.day_id) === normalizeDaySlug(selectedDay))
+    if (!matches) {
+      setSelectedDay(normalizeDaySlug(displayDays[0].day_id))
+    }
+  }, [displayDays, selectedDay])
 
   // Restore last selected workout and day once workouts arrive
   useEffect(() => {
@@ -169,7 +161,9 @@ export function WorkoutScreen({
   })
 
   const activeDisplayDay = useMemo(
-    () => displayDays.find((d) => d.day_id === selectedDay) || displayDays[0],
+    () =>
+      displayDays.find((d) => normalizeDaySlug(d.day_id) === normalizeDaySlug(selectedDay)) ||
+      displayDays[0],
     [displayDays, selectedDay]
   )
 
@@ -217,7 +211,9 @@ export function WorkoutScreen({
 
     if (completedLogs.has(exerciseName) || !user?.id) return
 
-    const activeDay = currentWorkoutDays.find((d) => d.day_id === selectedDay)
+    const activeDay = currentWorkoutDays.find(
+      (d) => normalizeDaySlug(d.day_id) === normalizeDaySlug(selectedDay)
+    )
     const exercise = activeDay?.exercises.find((e) => e.name === exerciseName)
     const exerciseId = exercise?.exercise_id || exercise?.id
     if (!exerciseId) return
@@ -378,7 +374,7 @@ export function WorkoutScreen({
             <motion.div variants={ITEM_VARIANTS}>
               {activeDisplayDay && activeDisplayDay.exercises.length > 0 ? (
                 <DayExercises
-                  key={activeDisplayDay.id}
+                  key={activeDisplayDay.id || activeDisplayDay.day_id}
                   exercises={activeDisplayDay.exercises}
                   dayId={activeDisplayDay.day_id}
                   workoutId={activeDisplayDay.workout_id}
@@ -386,7 +382,7 @@ export function WorkoutScreen({
                   completedLogs={completedLogs}
                   completedExerciseNames={completedExerciseNames}
                   onLogWorkout={async (log) => {
-                    await onAddWorkoutLog({ ...log, workout_day_id: activeDisplayDay.id })
+                    await onAddWorkoutLog({ ...log, workout_day_id: activeDisplayDay.id || null })
                   }}
                   onToggleExercise={handleToggleExercise}
                   dayColor={getWorkoutDayColor(activeDisplayDay.day_id, colorMode)}

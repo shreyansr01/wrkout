@@ -79,7 +79,7 @@ export function OnboardingGuide({ isOpen, onClose }: OnboardingGuideProps) {
   const isFirst = currentStep === 0
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={(open) => { if (!open) handleComplete() }}>
       <DialogContent
         hideCloseButton
         centerMobile={true}

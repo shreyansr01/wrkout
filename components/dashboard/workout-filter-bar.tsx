@@ -3,7 +3,7 @@
 import { RoutineSelector } from "@/components/dashboard/routine-selector"
 import { useTheme } from "@/components/theme-context"
 import type { Workout, WorkoutDay } from "@/lib/types"
-import { cn, formatDayTabLabel, getWorkoutDayColor } from "@/lib/utils"
+import { cn, formatDayTabLabel, getWorkoutDayColor, normalizeDaySlug } from "@/lib/utils"
 
 interface WorkoutFilterBarProps {
   days: WorkoutDay[]
@@ -39,14 +39,14 @@ export function WorkoutFilterBar({
           aria-label="Workout split days"
         >
           {days.map((day) => {
-            const daySlug = day.day_id.toLowerCase()
+            const daySlug = normalizeDaySlug(day.day_id)
             const dayColor = getWorkoutDayColor(day.day_id, colorMode)
             const label = formatDayTabLabel(day.day_id)
-            const isSelected = selectedDaySlug.toLowerCase() === daySlug
+            const isSelected = normalizeDaySlug(selectedDaySlug) === daySlug
 
             return (
               <button
-                key={day.id}
+                key={day.id || daySlug}
                 type="button"
                 role="tab"
                 aria-selected={isSelected}

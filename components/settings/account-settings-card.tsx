@@ -86,9 +86,7 @@ export function AccountSettingsCard({
         <span className="font-semibold text-zinc-100 text-[14px] tracking-[-0.01em] truncate min-w-0 flex-1">
           {isDemoMode && !user
             ? "Demo mode"
-            : displayUsername
-              ? `@${displayUsername}`
-              : user?.email || "Account"}
+            : displayUsername || user?.email || "Account"}
         </span>
         <ChevronDown
           className={cn(

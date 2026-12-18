@@ -79,9 +79,13 @@ export function SignUpForm() {
       }
       
       if (signInData && signInData.user) {
-        const supabase = createClientComponentClient();
-        // Create a default 'Routine 1' routine with standard Push, Pull, Legs, Flex days (one-time, only on sign-up)
-        await createWorkoutWithDefaults(supabase, signInData.user.id, 'Routine 1');
+        try {
+          const supabase = createClientComponentClient();
+          await createWorkoutWithDefaults(supabase, signInData.user.id, 'PPL Split');
+          localStorage.setItem(`default-routine-seeded-${signInData.user.id}`, 'true');
+        } catch (seedError) {
+          console.error('Default routine creation on sign-up failed:', seedError);
+        }
       }
       
       router.push('/');
