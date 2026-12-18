@@ -83,7 +83,7 @@ export function OnboardingGuide({ isOpen, onClose }: OnboardingGuideProps) {
       <DialogContent
         hideCloseButton
         centerMobile={true}
-        className="w-[calc(100%-1.5rem)] max-w-[360px] overflow-hidden rounded-2xl border border-zinc-800/85 bg-zinc-900/95 p-0 shadow-[0_1px_0_0_rgba(255,255,255,0.04)_inset,0_24px_64px_rgba(0,0,0,0.85)] backdrop-blur-2xl outline-none select-none my-auto"
+        className="w-[calc(100%-1.5rem)] max-w-[360px] overflow-hidden rounded-2xl border border-zinc-800/85 bg-zinc-900/95 p-0 shadow-[0_24px_64px_rgba(0,0,0,0.85)] backdrop-blur-2xl outline-none select-none my-auto"
       >
         <DialogTitle className="sr-only">Onboarding Guide</DialogTitle>
 

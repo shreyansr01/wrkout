@@ -53,7 +53,7 @@ function VerifyEmailHandler() {
   return (
     <div className="space-y-4">
       {status === 'loading' && (
-        <div className="flex items-center justify-center gap-3 rounded-2xl border border-white/10 bg-zinc-950/60 px-4 py-3.5 text-[0.9rem] text-zinc-300 sm:py-4 sm:text-sm">
+        <div className="flex items-center justify-center gap-3 rounded-2xl border border-zinc-800/80 bg-zinc-950/60 px-4 py-3.5 text-[0.9rem] text-zinc-300 sm:py-4 sm:text-sm">
           <Loader2 className="h-4 w-4 animate-spin text-zinc-400" />
           <span>Verifying...</span>
         </div>

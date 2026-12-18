@@ -45,7 +45,7 @@ const DialogContent = React.forwardRef<
       <DialogPrimitive.Content
         ref={ref}
         className={cn(
-          "pointer-events-auto w-[92%] max-w-sm gap-0 border border-zinc-800/85 bg-zinc-900/95 p-0 shadow-[0_1px_0_0_rgba(255,255,255,0.04)_inset,0_24px_64px_rgba(0,0,0,0.85)] backdrop-blur-2xl backdrop-saturate-150 duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-100 rounded-2xl outline-none select-none relative max-h-[88dvh] overflow-y-auto",
+          "pointer-events-auto w-[92%] max-w-sm gap-0 border border-zinc-800/85 bg-zinc-900/95 p-0 shadow-[0_24px_64px_rgba(0,0,0,0.85)] backdrop-blur-2xl backdrop-saturate-150 duration-200 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0 data-[state=closed]:zoom-out-95 data-[state=open]:zoom-in-100 rounded-2xl outline-none select-none relative max-h-[88dvh] overflow-y-auto",
           className,
         )}
         {...props}
