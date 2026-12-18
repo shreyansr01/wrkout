@@ -141,38 +141,6 @@ export interface Database {
           updated_at?: string
         }
       }
-      daily_summaries: {
-        Row: {
-          id: string
-          user_id: string | null
-          date: string
-          workout_name: string | null
-          total_exercises: number
-          completed_exercises: number
-          summary_stats: Json
-          created_at: string
-        }
-        Insert: {
-          id?: string
-          user_id?: string | null
-          date?: string
-          workout_name?: string | null
-          total_exercises?: number
-          completed_exercises?: number
-          summary_stats?: Json
-          created_at?: string
-        }
-        Update: {
-          id?: string
-          user_id?: string | null
-          date?: string
-          workout_name?: string | null
-          total_exercises?: number
-          completed_exercises?: number
-          summary_stats?: Json
-          created_at?: string
-        }
-      }
       verification_codes: {
         Row: {
           id: string
@@ -207,19 +175,7 @@ export interface Database {
       [_ in never]: never
     }
     Functions: {
-      get_exercise_volume_trends: {
-        Args: {
-          p_user_id: string
-          p_date?: string
-        }
-        Returns: {
-          exercise_name: string
-          workout_day_id: string | null
-          today_volume: number
-          previous_volume: number | null
-          trend: string
-        }[]
-      }
+      [_ in never]: never
     }
     Enums: {
       [_ in never]: never
