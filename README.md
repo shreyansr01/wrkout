@@ -5,7 +5,7 @@
 [![Live](https://img.shields.io/badge/Live-wrkout--tracker.vercel.app-blue?style=flat-square)](https://wrkout-tracker.vercel.app/)
 
 <p align="center">
-  <img src="public/readme_home_page.png" alt="wrkout Dashboard" width="750" />
+  <img src="public/readme_home_page.png" alt="wrkout Dashboard" width="400" />
 </p>
 
 ## Features
